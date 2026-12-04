@@ -347,7 +347,7 @@ def draft_priority(urgent, risk):
         return "Low"
     return "Unknown"
 
-def assess(species, text, picked, temp, age, area, case_id=None, contact_given=False, lat=None, lon=None):
+def assess(species, text, picked, temp, age, area, case_id=None, contact_given=False, lat=None, lon=None, pet=None, owner_code=None):
     """Owner triage. The phone number never reaches this function; only a yes/no flag is recorded."""
     species = FIX.get(norm(species), norm(species))
     syms = sorted(set(extract_symptoms(text)) | {SYN.get(norm(s), norm(s)) for s in (picked or [])})
@@ -378,6 +378,9 @@ def assess(species, text, picked, temp, age, area, case_id=None, contact_given=F
         vet_priority=CASES.get(cid, {}).get("vet_priority"),
         vet_notes=CASES.get(cid, {}).get("vet_notes", ""),
         contact_given=bool(contact_given), system=VERSION,
+        pet_id=(pet or {}).get("pet_id"), pet_name=(pet or {}).get("name", ""), owner_code=owner_code,
+        pet_info={k: (pet or {}).get(k, "") for k in ("breed", "sex", "weight_kg", "notes")},
+        system_check=CASES.get(cid, {}).get("system_check"),
     )
     rec["note"] = note
     # A temperature-rule hit is passed to retrieval so fever guidance is found even if no fever word was typed.
@@ -439,16 +442,95 @@ def explain(rec):
         return f"Signs noted: {s}. No urgent warning sign was found and the estimated risk is low ({rec['p_dangerous']:.0%}), but this is a low-confidence result. Watch the animal and see a vet if anything changes."
     return f"Signs noted: {s}. There is not enough recognised information to estimate the risk. Please add details or call a vet."
 
-def vet_review(case_id, priority, notes, vet_name="vet"):
+def vet_review(case_id, priority, notes, vet_name="vet", system_check=None):
+    """system_check: the vet's verdict on the automatic urgency ('Correct', 'Too high', 'Too low')."""
     if case_id not in CASES:
         return "Unknown case id."
     c = CASES[case_id]
     c["version"] += 1
     c["vet_priority"] = priority
     c["vet_notes"] = notes
-    log(case_id, "vet_review", version=c["version"], priority=priority, by=vet_name)
+    c["system_check"] = system_check
+    log(case_id, "vet_review", version=c["version"], priority=priority, by=vet_name, system_check=system_check)
+    if system_check:
+        add_feedback(case_id, "vet", system_check=system_check, comment=notes)
     return f"Saved. Case {case_id} is now version {c['version']}."
 
 def save_audit(path="audit_log.csv"):
     pd.DataFrame(AUDIT).to_csv(path, index=False)
     return path
+
+
+# ---------- F) Owner & pet profiles and feedback (prototype store: JSON file next to the app) ----------
+import json
+STORE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app_store.json")
+PROFILES, FEEDBACK = {}, []
+
+def _load_store():
+    try:
+        with open(STORE_PATH) as f:
+            data = json.load(f)
+        PROFILES.update(data.get("profiles", {})); FEEDBACK.extend(data.get("feedback", []))
+    except (OSError, ValueError):
+        pass
+
+def _save_store():
+    try:
+        with open(STORE_PATH, "w") as f:
+            json.dump({"profiles": PROFILES, "feedback": FEEDBACK}, f, indent=1)
+    except OSError:
+        pass   # read-only host: data stays in memory for this run
+
+_load_store()
+
+def create_profile(owner_name, phone=""):
+    code = "OWN-" + uuid.uuid4().hex[:6].upper()
+    PROFILES[code] = {"code": code, "owner_name": owner_name.strip(), "phone": phone.strip(), "pets": {},
+                      "created": dt.datetime.now().isoformat(timespec="seconds")}
+    _save_store()
+    return code
+
+def get_profile(code):
+    return PROFILES.get((code or "").strip().upper())
+
+def update_profile(code, owner_name, phone):
+    p = get_profile(code)
+    if p:
+        p["owner_name"], p["phone"] = owner_name.strip(), phone.strip(); _save_store()
+    return p
+
+def save_pet(code, name, species, age, breed="", sex="", weight_kg=None, notes="", pet_id=None):
+    p = get_profile(code)
+    if p is None:
+        return None
+    pet_id = pet_id or "PET-" + uuid.uuid4().hex[:6].upper()
+    p["pets"][pet_id] = {"pet_id": pet_id, "name": name.strip(), "species": species, "age": age, "breed": breed.strip(),
+                         "sex": sex, "weight_kg": weight_kg, "notes": notes.strip()}
+    _save_store()
+    return pet_id
+
+def remove_pet(code, pet_id):
+    p = get_profile(code)
+    if p and pet_id in p["pets"]:
+        del p["pets"][pet_id]; _save_store()
+
+def pet_cases(pet_id):
+    return sorted((c for c in CASES.values() if c.get("pet_id") == pet_id), key=lambda c: c["time"], reverse=True)
+
+def add_feedback(case_id, source, helpful=None, stars=None, comment="", system_check=None):
+    """source: 'owner' (helpful thumbs + 1-5 ease rating) or 'vet' (verdict on the automatic urgency)."""
+    c = CASES.get(case_id, {})
+    FEEDBACK.append({"time": dt.datetime.now().isoformat(timespec="seconds"), "case_id": case_id, "source": source,
+                     "level": c.get("level"), "species": c.get("species"), "helpful": helpful, "stars": stars,
+                     "system_check": system_check, "comment": (comment or "").strip()})
+    _save_store()
+    log(case_id, f"{source}_feedback", helpful=helpful, stars=stars, system_check=system_check)
+
+def feedback_summary():
+    own = [f for f in FEEDBACK if f["source"] == "owner"]
+    vet = [f for f in FEEDBACK if f["source"] == "vet"]
+    helpful = [f["helpful"] for f in own if f["helpful"] is not None]
+    stars = [f["stars"] for f in own if f["stars"]]
+    return {"owner_n": len(own), "helpful_rate": (sum(helpful) / len(helpful)) if helpful else None,
+            "avg_stars": (sum(stars) / len(stars)) if stars else None, "vet_n": len(vet),
+            "vet_checks": dict(Counter(f["system_check"] for f in vet))}
