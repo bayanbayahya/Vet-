@@ -299,15 +299,18 @@ def haversine_km(lat1, lon1, lat2, lon2):
 def google_maps_url(dest_lat, dest_lon, origin_lat, origin_lon):
     return f"https://www.google.com/maps/dir/?api=1&origin={origin_lat},{origin_lon}&destination={dest_lat},{dest_lon}&travelmode=driving"
 
-def resolve_coordinates(area):
+def resolve_coordinates(area=None, lat=None, lon=None):
+    """Browser GPS (if the owner shared it) takes precedence over the selected district."""
+    if lat is not None and lon is not None:
+        return float(lat), float(lon), f"Live GPS ({float(lat):.5f}, {float(lon):.5f})"
     if area in JEDDAH_DISTRICTS:
         return (*JEDDAH_DISTRICTS[area], f"{area}, Jeddah")
     return (*JEDDAH_DISTRICTS["Al Aziziyah / Central Jeddah"], "Central Jeddah")
 
-def find_clinics(species, area=None, emergency_only=False):
+def find_clinics(species, area=None, emergency_only=False, lat=None, lon=None):
     """Filter the static demo directory by species category and 24/7 flag, rank by straight-line distance."""
     cat = CATEGORY.get(species, "small")
-    u_lat, u_lon, _ = resolve_coordinates(area)
+    u_lat, u_lon, _ = resolve_coordinates(area, lat, lon)
     results = []
     for c in JEDDAH_CLINICS:
         if cat not in c["caps"] and cat != "large":
@@ -321,10 +324,11 @@ def find_clinics(species, area=None, emergency_only=False):
             "name": c["name"], "district": c["district"], "address": c["address"],
             "status": "24/7 emergency (listed)" if c["emergency_24h"] else "Regular hours - call ahead",
             "emergency_24h": c["emergency_24h"], "phone": c["phone"], "services": c["services"],
+            "rating": c["rating"], "lat": c["lat"], "lon": c["lon"],
             "maps_url": google_maps_url(c["lat"], c["lon"], u_lat, u_lon),
         })
     if not results and emergency_only:
-        return find_clinics(species, area=area, emergency_only=False)
+        return find_clinics(species, area=area, emergency_only=False, lat=lat, lon=lon)
     results.sort(key=lambda x: x["distance_km"])
     return results
 
@@ -343,7 +347,7 @@ def draft_priority(urgent, risk):
         return "Low"
     return "Unknown"
 
-def assess(species, text, picked, temp, age, area, case_id=None, contact_given=False):
+def assess(species, text, picked, temp, age, area, case_id=None, contact_given=False, lat=None, lon=None):
     """Owner triage. The phone number never reaches this function; only a yes/no flag is recorded."""
     species = FIX.get(norm(species), norm(species))
     syms = sorted(set(extract_symptoms(text)) | {SYN.get(norm(s), norm(s)) for s in (picked or [])})
@@ -360,12 +364,16 @@ def assess(species, text, picked, temp, age, area, case_id=None, contact_given=F
     else:
         level, note = "UNAVAILABLE", "Not enough recognised information. Please add more symptoms or call a vet."
 
+    u_lat, u_lon, loc_label = resolve_coordinates(area, lat, lon)
     new = case_id is None
     cid = case_id or "VET-" + uuid.uuid4().hex[:8].upper()
     ver = (CASES[cid]["version"] + 1) if cid in CASES else 1
     rec = dict(
         case_id=cid, version=ver, time=dt.datetime.now().isoformat(timespec="seconds"),
         species=species, symptoms=syms, temp=temp, age=age, area=area,
+        lat=u_lat, lon=u_lon, location_label=loc_label, gps_used=(lat is not None and lon is not None),
+        model_drivers=risk["used"],
+        dispatch=CASES.get(cid, {}).get("dispatch"),
         urgent_reasons=urgent, p_dangerous=risk["p"], level=level, draft_priority=pri,
         vet_priority=CASES.get(cid, {}).get("vet_priority"),
         vet_notes=CASES.get(cid, {}).get("vet_notes", ""),
@@ -375,11 +383,52 @@ def assess(species, text, picked, temp, age, area, case_id=None, contact_given=F
     # A temperature-rule hit is passed to retrieval so fever guidance is found even if no fever word was typed.
     temp_terms = ["fever high temperature"] if any(r.startswith("high temperature") for r in urgent) else []
     rec["guidance"] = retrieve_guidance(syms + temp_terms, text)
-    rec["clinics"] = find_clinics(species, area=area, emergency_only=(level == "EMERGENCY"))
+    rec["clinics"] = find_clinics(species, area=area, emergency_only=(level == "EMERGENCY"), lat=lat, lon=lon)
     rec["questions"] = follow_up_questions(species, syms, text, temp)
     CASES[cid] = rec
-    log(cid, "created" if new else "updated", version=ver, level=level, priority=pri, urgent=len(urgent))
+    log(cid, "created" if new else "updated", version=ver, level=level, priority=pri, urgent=len(urgent),
+        location="GPS" if rec["gps_used"] else (area or "default"))
     return rec
+
+# ---------- E) Simulated ambulance dispatch (demo only: no real units, crews or phone numbers) ----------
+DEMO_UNITS = [
+    {"unit_id": "DEMO-AMB-01", "base": "North Jeddah (Al Marwah)", "lat": 21.6150, "lon": 39.2010},
+    {"unit_id": "DEMO-AMB-02", "base": "Central Jeddah (Al Aziziyah)", "lat": 21.5424, "lon": 39.1980},
+    {"unit_id": "DEMO-AMB-03", "base": "East Jeddah (Al Naseem)", "lat": 21.5150, "lon": 39.2350},
+]
+DISPATCH_STAGES = {"Requested": 0.05, "Dispatched": 0.20, "En Route": 0.60, "Arrived": 1.0, "Completed": 1.0}
+AMB_SPEED_KMH = 40.0
+
+def _eta(km):
+    return 0 if km == 0 else max(2, int(round(km / AMB_SPEED_KMH * 60 + 2)))
+
+def request_ambulance(case_id):
+    """Assign the nearest demo unit to an EMERGENCY case (simulation for the prototype)."""
+    c = CASES.get(case_id)
+    if c is None or c["level"] != "EMERGENCY":
+        return None
+    if c.get("dispatch"):
+        return c["dispatch"]
+    best = min(DEMO_UNITS, key=lambda u: haversine_km(u["lat"], u["lon"], c["lat"], c["lon"]))
+    km = haversine_km(best["lat"], best["lon"], c["lat"], c["lon"])
+    c["dispatch"] = {**best, "status": "Dispatched", "progress": DISPATCH_STAGES["Dispatched"],
+                     "start_lat": best["lat"], "start_lon": best["lon"], "cur_lat": best["lat"], "cur_lon": best["lon"],
+                     "distance_km": km, "remaining_km": km, "eta_min": _eta(km)}
+    log(case_id, "ambulance_requested", unit=best["unit_id"], distance_km=km, eta_min=_eta(km))
+    return c["dispatch"]
+
+def update_dispatch(case_id, status):
+    c = CASES.get(case_id)
+    if c is None or not c.get("dispatch") or status not in DISPATCH_STAGES:
+        return None
+    d, prog = c["dispatch"], DISPATCH_STAGES[status]
+    d["status"], d["progress"] = status, prog
+    d["cur_lat"] = round(d["start_lat"] + (c["lat"] - d["start_lat"]) * prog, 6)
+    d["cur_lon"] = round(d["start_lon"] + (c["lon"] - d["start_lon"]) * prog, 6)
+    d["remaining_km"] = 0.0 if prog >= 1 else haversine_km(d["cur_lat"], d["cur_lon"], c["lat"], c["lon"])
+    d["eta_min"] = _eta(d["remaining_km"])
+    log(case_id, "dispatch_update", status=status, remaining_km=d["remaining_km"], eta_min=d["eta_min"])
+    return d
 
 def explain(rec):
     s = ", ".join(rec["symptoms"]) or "none recognised"
