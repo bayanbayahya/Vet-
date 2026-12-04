@@ -1,5 +1,4 @@
 """Reproduces every number reported in the paper.
-
 Run:  python evaluate.py      (writes results.json)
 
 Protocol: 5-fold stratified cross-validation repeated over 5 seeds on the
