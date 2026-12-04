@@ -534,3 +534,4 @@ def feedback_summary():
     return {"owner_n": len(own), "helpful_rate": (sum(helpful) / len(helpful)) if helpful else None,
             "avg_stars": (sum(stars) / len(stars)) if stars else None, "vet_n": len(vet),
             "vet_checks": dict(Counter(f["system_check"] for f in vet))}
+
