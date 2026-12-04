@@ -1,7 +1,6 @@
-"""Reproduces the negative result on synthetic augmentation (Section VI of the paper).
+
 Usage:  python augmentation_check.py animal_condition_class.csv
-The argument is the earlier file = 871 original Kaggle rows followed by 150 AI-generated
-non-emergency rows. The production system does NOT use these rows.
+The argument is the earlier file = 871 original Kaggle rows  
 """
 import sys
 import numpy as np
@@ -64,4 +63,5 @@ def main(path):
 
 if __name__ == "__main__":
     main(sys.argv[1])
+
 
