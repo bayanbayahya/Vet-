@@ -1,5 +1,5 @@
 ---
-title: VetCare Jeddah Emergency & Rescue Assistant
+title: VetCare Emergency & Rescue Assistant
 emoji: 🐾
 colorFrom: blue
 colorTo: green
@@ -10,7 +10,7 @@ pinned: false
 Research prototype - decision support only; a veterinarian makes the final decision.
 
 Data: original Kaggle "Animal Disease" dataset (G. Hephzibah M.), file
-`animal_condtion_classification_dataset.csv`. No synthetic rows are used.
+`animal_condtion_classification_dataset.csv`
 
 - `app.py` - Streamlit interface (owner report, clinics, vet area)
 - `backend.py` - safety rules, Random Forest, guidance retrieval, clinic routing, case store and audit log
