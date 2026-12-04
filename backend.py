@@ -161,6 +161,11 @@ OWNER_WORDS = {
     "lethargic": "tiredness", "weak": "weakness", "limp": "limping", "lame": "limping",
     "high temperature": "fever", "hot": "fever", "coughing": "cough",
     "swollen belly": "bloat", "bloated": "bloat", "shaking head": "shaking head", "sneezing": "sneezing",
+    # owner wording -> dataset vocabulary, so the model can also score these reports
+    "seizure": "seizures", "convuls": "convulsion", "collapsed": "recumbency", "cannot stand": "recumbency",
+    "can't stand": "recumbency", "unable to stand": "recumbency", "nose bleed": "nosebleed", "nosebleed": "nosebleed",
+    "blood in stool": "blood in stool", "bloody stool": "blood in stool", "will not eat": "loss of appetite",
+    "doesn't eat": "loss of appetite", "not drinking": "loss of appetite",
 }
 
 def extract_symptoms(text):
@@ -534,4 +539,3 @@ def feedback_summary():
     return {"owner_n": len(own), "helpful_rate": (sum(helpful) / len(helpful)) if helpful else None,
             "avg_stars": (sum(stars) / len(stars)) if stars else None, "vet_n": len(vet),
             "vet_checks": dict(Counter(f["system_check"] for f in vet))}
-
