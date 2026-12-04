@@ -9,63 +9,106 @@ try:
 except ImportError:
     HAS_GPS = False
 
-st.set_page_config(page_title="VetCare · Emergency Triage", page_icon=":material/pets:", layout="centered")
+st.set_page_config(page_title="VetCare · Emergency Pet Care", page_icon=":material/pets:", layout="centered")
+
+GREEN, DARK, TINT, INK = "#0ea258", "#154e35", "#e8f6ee", "#274654"
 
 # ------------------------------------------------------------------ design system
-st.markdown("""<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-html, body, [class*="css"], .stMarkdown, button, input, textarea, select {font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif}
-#MainMenu, footer, header[data-testid="stHeader"] {visibility:hidden;height:0}
-.block-container{max-width:880px;padding-top:1.1rem;padding-bottom:3rem}
-.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;vertical-align:middle;font-size:1.25em;
-    -webkit-font-feature-settings:'liga';font-feature-settings:'liga'}
-/* app bar */
-.appbar{display:flex;align-items:center;justify-content:space-between;padding:.2rem 0 .9rem;border-bottom:1px solid #e5e7eb;margin-bottom:.9rem}
-.brand{display:flex;align-items:center;gap:.7rem}
-.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#1e40af,#3b82f6);color:#fff;display:flex;align-items:center;justify-content:center}
-.logo .ms{font-size:26px}
-.brand .name{font-weight:700;font-size:1.2rem;color:#0f172a;letter-spacing:-.01em}
-.brand .tagline{font-size:.82rem;color:#64748b;margin-top:-2px}
-.user{display:flex;align-items:center;gap:.5rem;font-size:.9rem;color:#334155;font-weight:500}
-.av{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:.85rem;color:#fff;flex:none}
-/* typography */
-.ph h2{font-size:1.45rem;font-weight:700;color:#0f172a;margin:.6rem 0 0;letter-spacing:-.015em;padding:0}
-.ph p{color:#64748b;margin:.2rem 0 .8rem;font-size:.95rem}
-.step{display:flex;align-items:center;gap:.6rem;font-weight:600;color:#0f172a;font-size:1rem;margin-bottom:.2rem}
-.step .n{width:26px;height:26px;border-radius:50%;background:#eff6ff;color:#1d4ed8;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700}
-.muted{color:#64748b;font-size:.88rem}
-.label{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:#64748b;font-weight:600;margin:.6rem 0 .35rem}
-/* status banner */
-.status{display:flex;gap:1rem;align-items:flex-start;border-radius:14px;padding:1rem 1.15rem;border:1px solid var(--bd);background:var(--bg);margin:.2rem 0 .8rem}
-.status .ic{width:44px;height:44px;border-radius:12px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
-.status .ic .ms{font-size:26px}
-.status .who{font-size:.82rem;color:#475569;font-weight:500}
-.status .t{font-size:1.25rem;font-weight:700;color:var(--c);line-height:1.25}
-.status .s{color:#334155;font-size:.93rem;margin-top:.15rem}
-/* advice */
-.advice{border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;padding:.85rem 1rem}
-.advice .h{font-weight:600;color:#0f172a;display:flex;gap:.45rem;align-items:center}
-.advice .b{color:#334155;margin-top:.25rem;font-size:.94rem}
-/* clinic rows */
-.clinic{display:flex;justify-content:space-between;align-items:center;gap:1rem;border:1px solid #e5e7eb;border-radius:12px;padding:.8rem 1rem;margin:.45rem 0;background:#fff}
-.clinic .n{font-weight:600;color:#0f172a}
-.clinic .k{color:#64748b;font-size:.86rem;margin-top:.15rem;display:flex;gap:.9rem;flex-wrap:wrap}
-.clinic .k span{display:inline-flex;gap:.25rem;align-items:center}
-.tag{display:inline-block;font-size:.72rem;font-weight:600;padding:.1rem .45rem;border-radius:6px;margin-left:.4rem;vertical-align:middle}
-.tag.ok{background:#dcfce7;color:#166534} .tag.warn{background:#fef3c7;color:#92400e}
-a.dir{flex:none;text-decoration:none;border:1px solid #cbd5e1;border-radius:10px;padding:.45rem .8rem;color:#1e40af;font-weight:600;font-size:.88rem;display:inline-flex;gap:.3rem;align-items:center}
-a.dir:hover{background:#eff6ff;border-color:#93c5fd}
-/* pet cards */
-.pet{display:flex;gap:.75rem;align-items:center;padding:.1rem 0 .3rem}
-.pet .n{font-weight:600;color:#0f172a}
-.pet .k{color:#64748b;font-size:.85rem}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:.35rem;vertical-align:middle}
-.foot{color:#94a3b8;font-size:.8rem;text-align:center;margin-top:2rem}
-/* buttons */
-.stButton>button,.stLinkButton>a,.stFormSubmitButton>button{border-radius:10px;font-weight:600}
-.st-key-home_check button,[class*="st-key-amb_"] button,.st-key-check button{background:#dc2626;border-color:#dc2626;color:#fff;padding:.65rem 0}
-.st-key-home_check button:hover,[class*="st-key-amb_"] button:hover,.st-key-check button:hover{background:#b91c1c;border-color:#b91c1c;color:#fff}
-[data-testid="stMetric"]{background:#fff}
+st.markdown(f"""<style>
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Rubik:wght@400;500;600&display=swap');
+html, body, .stMarkdown, input, textarea, select, label, p, li {{font-family:'Manrope',-apple-system,'Segoe UI',Roboto,sans-serif}}
+#MainMenu, footer, header[data-testid="stHeader"] {{visibility:hidden;height:0}}
+.block-container{{max-width:920px;padding-top:.6rem;padding-bottom:5rem}}
+.ms{{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;vertical-align:middle;font-size:1.2em;
+     -webkit-font-feature-settings:'liga';font-feature-settings:'liga'}}
+
+/* header */
+.top{{display:flex;align-items:center;justify-content:space-between;padding:.4rem 0 .8rem}}
+.brand{{display:flex;align-items:center;gap:.6rem}}
+.word{{font-family:'Rubik',sans-serif;font-weight:600;font-size:1.75rem;color:#1f2d3d;letter-spacing:.02em;line-height:1}}
+.word b{{color:{GREEN}}}
+.slogan{{font-size:.62rem;letter-spacing:.32em;text-transform:lowercase;color:#64748b;margin-top:.1rem}}
+.user{{display:flex;align-items:center;gap:.5rem;font-weight:600;color:{INK};font-size:.92rem}}
+.av{{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:{TINT};color:{GREEN};font-weight:700;flex:none}}
+
+/* buttons: pill shaped like the reference style */
+.stButton>button,.stLinkButton>a,.stFormSubmitButton>button,.stDownloadButton>button{{border-radius:50px;font-family:'Rubik',sans-serif;font-weight:500;padding:.5rem 1.3rem}}
+[data-testid="stBaseButton-primary"],[data-testid="stBaseButton-primaryFormSubmit"]{{box-shadow:0 8px 20px -8px rgba(14,162,88,.6)}}
+[data-testid="stButtonGroup"] button{{border-radius:50px !important;font-family:'Rubik',sans-serif}}
+
+/* cards */
+[class*="st-key-card"]{{background:#fff;border-radius:22px !important;border:1px solid #edf2ef !important;box-shadow:0 10px 30px -18px rgba(21,78,53,.25);padding:1.2rem 1.3rem !important}}
+.eyebrow{{text-align:center;font-family:'Rubik',sans-serif;font-size:.86rem;color:#475569;margin:1.6rem 0 .2rem}}
+.title{{text-align:center;color:{GREEN};font-weight:700;font-size:1.65rem;line-height:1.25;margin:0 0 1rem;letter-spacing:-.01em}}
+.h{{font-weight:700;color:{INK};font-size:1.08rem}}
+.muted{{color:#64748b;font-size:.9rem}}
+.tile{{width:46px;height:46px;border-radius:14px;background:{TINT};color:{GREEN};display:flex;align-items:center;justify-content:center;margin-bottom:.6rem}}
+.tile .ms{{font-size:26px}}
+
+/* hero */
+.hero{{position:relative;overflow:hidden;border-radius:26px;padding:2.4rem 2.2rem;margin:.4rem 0 .9rem;color:#fff;
+      background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.10),transparent 40%),linear-gradient(135deg,{DARK} 0%,#1b6b47 55%,{GREEN} 120%)}}
+.hero .k{{font-family:'Rubik',sans-serif;font-size:.9rem;opacity:.9}}
+.hero h1{{color:#fff;font-weight:700;font-size:2.15rem;line-height:1.15;margin:.35rem 0 .6rem;max-width:520px;padding:0}}
+.hero p{{color:#e7f5ec;font-size:1.02rem;max-width:480px;margin:0}}
+.hero svg.art{{position:absolute;right:-10px;bottom:-10px;width:300px;opacity:.95}}
+
+/* ECG divider */
+.ecg{{margin:1.4rem 0 .4rem;background:#f1f5f3;border-radius:18px;padding:.4rem 0}}
+
+/* step header */
+.step{{display:flex;align-items:center;gap:.6rem;margin-bottom:.35rem}}
+.step .n{{width:30px;height:30px;border-radius:50%;background:{GREEN};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-family:'Rubik',sans-serif}}
+.step .h{{font-size:1.05rem}}
+
+/* status */
+.status{{display:flex;gap:1rem;align-items:center;border-radius:22px;padding:1.15rem 1.3rem;background:var(--bg);border:1px solid var(--bd);margin:.3rem 0 .9rem}}
+.status .ic{{width:54px;height:54px;border-radius:16px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}}
+.status .ic .ms{{font-size:30px}}
+.status .who{{font-size:.84rem;color:#475569;font-weight:600}}
+.status .t{{font-size:1.35rem;font-weight:800;color:var(--c)}}
+.status .s{{color:#334155;font-size:.95rem}}
+
+/* stat cards */
+.stats{{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-bottom:.8rem}}
+.stat{{background:#fff;border:1px solid #edf2ef;border-radius:20px;padding:1rem 1.1rem;box-shadow:0 10px 30px -20px rgba(21,78,53,.3)}}
+.stat .l{{font-size:.8rem;color:#64748b;font-weight:600;display:flex;align-items:center;gap:.35rem}}
+.stat .v{{font-size:1.55rem;font-weight:800;color:{INK};margin-top:.25rem;line-height:1.2}}
+.stat .x{{font-size:.78rem;color:#64748b;margin-top:.2rem}}
+.bar{{height:7px;border-radius:9px;background:#eef2f0;margin-top:.45rem;overflow:hidden}}
+.bar i{{display:block;height:100%;border-radius:9px;background:var(--c)}}
+.pill{{display:inline-block;border-radius:50px;padding:.15rem .7rem;font-size:.95rem;font-weight:700;color:var(--c);background:var(--bg)}}
+.why span{{display:inline-flex;align-items:center;gap:.3rem;border-radius:50px;padding:.25rem .75rem;margin:.15rem .25rem .15rem 0;font-size:.85rem;font-weight:600}}
+.why .r{{background:#fdecec;color:#b42318}} .why .g{{background:{TINT};color:#11683d}}
+.advice{{border-radius:20px;background:{TINT};padding:1rem 1.2rem;display:flex;gap:.9rem;align-items:flex-start}}
+.advice .tile{{background:#fff;margin:0;flex:none}}
+
+/* clinics */
+.clinic{{display:flex;align-items:center;gap:1rem;background:#fff;border:1px solid #edf2ef;border-radius:20px;padding:.9rem 1.1rem;margin:.55rem 0;box-shadow:0 10px 30px -22px rgba(21,78,53,.35)}}
+.clinic .tile{{margin:0;flex:none}}
+.clinic .body{{flex:1}}
+.clinic .n{{font-weight:700;color:{INK}}}
+.clinic .k{{color:#64748b;font-size:.85rem;display:flex;gap:.9rem;flex-wrap:wrap;margin-top:.15rem}}
+.badge{{display:inline-block;font-size:.72rem;font-weight:700;padding:.12rem .55rem;border-radius:50px;margin-left:.4rem}}
+.badge.ok{{background:{TINT};color:#11683d}} .badge.warn{{background:#fff4e0;color:#9a5b00}}
+a.go{{text-decoration:none;border-radius:50px;background:{GREEN};color:#fff !important;padding:.5rem 1rem;font-family:'Rubik',sans-serif;font-weight:500;font-size:.88rem;display:inline-flex;gap:.3rem;align-items:center;flex:none}}
+a.go:hover{{background:#0b8a4a}}
+
+/* pets */
+.pet{{display:flex;gap:.8rem;align-items:center}}
+.pet .pa{{width:48px;height:48px;border-radius:50%;background:{TINT};color:{GREEN};display:flex;align-items:center;justify-content:center;flex:none}}
+.pet .pa .ms{{font-size:26px}}
+.dot{{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:.35rem;vertical-align:middle}}
+
+/* footer + floating action button */
+.foot{{margin-top:2.5rem;border-radius:26px;background:{DARK};color:#d5eadf;padding:1.6rem 1.8rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}}
+.foot .word{{color:#fff;font-size:1.3rem}} .foot .word b{{color:#5ee39b}}
+.foot small{{display:block;margin-top:.3rem;max-width:420px;line-height:1.5}}
+.st-key-fab{{position:fixed;left:26px;bottom:26px;z-index:1000;width:auto}}
+.st-key-fab button{{width:60px;height:60px;border-radius:50% !important;padding:0 !important;background:#dc2626;border:none;color:#fff;box-shadow:0 12px 26px -8px rgba(220,38,38,.7)}}
+.st-key-fab button:hover{{background:#b91c1c;color:#fff}}
+.st-key-fab button p{{font-size:0}}
+.st-key-fab button [data-testid=stIconMaterial]{{font-size:30px !important}}
 </style>""", unsafe_allow_html=True)
 
 ss = st.session_state
@@ -76,46 +119,73 @@ esc = html.escape
 profile = B.get_profile(ss.owner)
 ms = lambda name: f"<span class='ms'>{name}</span>"
 
+PAW = ("<g fill='currentColor'><ellipse cx='50' cy='66' rx='20' ry='17'/><ellipse cx='27' cy='42' rx='8' ry='11' transform='rotate(-20 27 42)'/>"
+       "<ellipse cx='41' cy='29' rx='8' ry='11'/><ellipse cx='59' cy='29' rx='8' ry='11'/>"
+       "<ellipse cx='73' cy='42' rx='8' ry='11' transform='rotate(20 73 42)'/></g>")
+LOGO = (f"<svg width='46' height='46' viewBox='0 0 100 100' style='color:{GREEN}'><rect x='2' y='2' width='96' height='96' rx='26' fill='{TINT}'/>"
+        f"<g transform='translate(14 10) scale(.72)'>{PAW}</g>"
+        f"<polyline points='8,80 30,80 36,70 42,90 48,62 54,80 92,80' fill='none' stroke='{GREEN}' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>")
+
+
+def ecg_strip():
+    beats = "".join(f"<polyline points='{x},40 {x + 50},40 {x + 56},34 {x + 60},40 {x + 64},40 {x + 70},10 {x + 76},62 {x + 82},40 {x + 88},36 {x + 94},40 {x + 120},40'"
+                    f" fill='none' stroke='#bfe3cd' stroke-width='1.6'/>" for x in range(0, 1200, 120))
+    return (f"<div class='ecg'><svg viewBox='0 0 1200 80' width='100%' height='60' preserveAspectRatio='none'>{beats}"
+            f"<g transform='translate(140 2) scale(.75)' style='color:#dfe6e2'>{PAW}</g></svg></div>")
+
+
+HERO_ART = (f"<svg class='art' viewBox='0 0 300 220'><g transform='translate(150 20) scale(1.6)' style='color:rgba(255,255,255,.14)'>{PAW}</g>"
+            "<polyline points='0,170 70,170 82,150 94,195 108,120 122,170 300,170' fill='none' stroke='rgba(255,255,255,.55)' "
+            "stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>")
+
 SITUATIONS = {":material/pulmonology: Breathing": "struggling to breathe", ":material/bolt: Seizure": "had a seizure",
               ":material/bloodtype: Bleeding": "heavy bleeding", ":material/airline_seat_flat: Collapsed": "collapsed cannot stand",
               ":material/skull: Poisoning": "possible poison", ":material/sick: Vomiting / diarrhea": "vomiting and diarrhea",
               ":material/no_meals: Not eating / tired": "loss of appetite tiredness", ":material/visibility: Eye problem": "watery eye eye discharge",
               ":material/healing: Skin / itching": "itching scratching skin rashes", ":material/help: Not sure": ""}
-LEVEL = {"EMERGENCY": ("#dc2626", "#fef2f2", "#fecaca", "warning", "Emergency — act now",
-                       "Contact a veterinarian immediately. Keep your animal calm and request transport if needed."),
-         "POSSIBLY NOT AN EMERGENCY": ("#16a34a", "#f0fdf4", "#bbf7d0", "check_circle", "Probably not an emergency",
+LEVEL = {"EMERGENCY": ("#dc2626", "#fef2f2", "#fbd5d5", "warning", "Emergency — act now",
+                       "Contact a veterinarian immediately. Keep your pet calm and request transport if needed."),
+         "POSSIBLY NOT AN EMERGENCY": (GREEN, "#eefaf3", "#c9ecd7", "check_circle", "Probably not an emergency",
                                       "Keep watching closely. If anything gets worse, treat it as an emergency."),
          "UNAVAILABLE": ("#475569", "#f8fafc", "#e2e8f0", "help", "We couldn't assess this",
                          "Add more details, or call a veterinarian to be safe.")}
-PRI_COLOR = {"Critical": "red", "High": "orange", "Medium": "yellow", "Low": "green", "Unknown": "gray"}
-AV_COLORS = ["#2563eb", "#7c3aed", "#0891b2", "#059669", "#d97706", "#db2777"]
+PRI = {"Critical": ("#dc2626", "#fdecec"), "High": ("#d9480f", "#fff0e6"), "Medium": ("#b7791f", "#fff7e0"),
+       "Low": (GREEN, TINT), "Unknown": ("#475569", "#eef2f6")}
 
 
-def avatar(name, size=34):
-    initials = "".join(w[0] for w in name.split()[:2]).upper() or "?"
-    color = AV_COLORS[sum(map(ord, name)) % len(AV_COLORS)]
-    return f"<span class='av' style='background:{color};width:{size}px;height:{size}px'>{esc(initials)}</span>"
+def card(key):
+    return st.container(border=True, key=f"card_{key}")
 
 
-def page_header(title, subtitle=""):
-    st.markdown(f"<div class='ph'><h2>{title}</h2>" + (f"<p>{subtitle}</p>" if subtitle else "") + "</div>", unsafe_allow_html=True)
+def section(eyebrow, title):
+    st.markdown(f"<div class='eyebrow'>{eyebrow}</div><div class='title'>{title}</div>", unsafe_allow_html=True)
 
 
-def step(n, title):
-    st.markdown(f"<div class='step'><span class='n'>{n}</span>{title}</div>", unsafe_allow_html=True)
+def step(n, title, sub=""):
+    st.markdown(f"<div class='step'><span class='n'>{n}</span><span class='h'>{title}</span></div>"
+                + (f"<div class='muted' style='margin:-.1rem 0 .4rem 2.4rem'>{sub}</div>" if sub else ""), unsafe_allow_html=True)
 
 
-# ------------------------------------------------------------------ app bar + navigation
-who = (f"{avatar(profile['owner_name'])}<span>{esc(profile['owner_name'])}</span>" if profile
-       else f"<span class='av' style='background:#e2e8f0;color:#475569'>{ms('person')}</span><span>Guest</span>")
-st.markdown(f"<div class='appbar'><div class='brand'><div class='logo'>{ms('pets')}</div><div><div class='name'>VetCare</div>"
-            f"<div class='tagline'>Veterinary emergency triage · Jeddah</div></div></div><div class='user'>{who}</div></div>",
-            unsafe_allow_html=True)
+def footer():
+    st.markdown(f"<div class='foot'><div><div class='word'>Vet<b>Care</b></div><small>Emergency guidance for pet owners in Jeddah. "
+                "A research prototype for decision support — a veterinarian always makes the final decision.</small></div>"
+                f"<div><div style='font-weight:700;color:#fff'>In an emergency</div><small>{ms('call')} Call your nearest 24/7 clinic<br>"
+                f"{ms('ambulance')} Request transport from your result page</small></div></div>", unsafe_allow_html=True)
+
+
+# ------------------------------------------------------------------ header, navigation, floating button
+who = (f"<span class='av'>{esc(profile['owner_name'][:1].upper())}</span>{esc(profile['owner_name'])}" if profile
+       else f"<span class='av'>{ms('person')}</span>Guest")
+st.markdown(f"<div class='top'><div class='brand'>{LOGO}<div><div class='word'>Vet<b>Care</b></div>"
+            f"<div class='slogan'>care · when · it · counts</div></div></div><div class='user'>{who}</div></div>", unsafe_allow_html=True)
 NAV = {"home": ":material/home: Home", "report": ":material/monitor_heart: Check", "pets": ":material/pets: My pets",
        "clinics": ":material/local_hospital: Clinics", "vet": ":material/stethoscope: Clinician"}
 st.segmented_control("Navigation", list(NAV), format_func=NAV.get, key="nav", required=True,
                      label_visibility="collapsed", width="stretch")
 page = ss.nav
+if page != "report":
+    st.button("Emergency check", icon=":material/e911_emergency:", key="fab", on_click=go, args=("report",),
+              help="Start an emergency check")
 
 
 # ------------------------------------------------------------------ shared components
@@ -142,51 +212,84 @@ def location_picker(key):
 
 def clinic_rows(clinics, u_lat, u_lon, n=2):
     for c in clinics[:n]:
-        tag = "<span class='tag ok'>24/7</span>" if c["emergency_24h"] else "<span class='tag warn'>Call ahead</span>"
+        tag = "<span class='badge ok'>Open 24/7</span>" if c["emergency_24h"] else "<span class='badge warn'>Call ahead</span>"
         st.markdown(
-            f"<div class='clinic'><div><div class='n'>{esc(c['name'])}{tag}</div><div class='k'>"
+            f"<div class='clinic'><div class='tile'>{ms('local_hospital')}</div><div class='body'>"
+            f"<div class='n'>{esc(c['name'])}{tag}</div><div class='k'>"
             f"<span>{ms('directions_car')} {c['distance_km']} km · ~{c['eta_min']} min</span>"
             f"<span>{ms('star')} {c['rating']}</span><span>{ms('call')} {esc(c['phone'])}</span></div></div>"
-            f"<a class='dir' href='{esc(c['maps_url'])}' target='_blank'>{ms('near_me')} Directions</a></div>",
+            f"<a class='go' href='{esc(c['maps_url'])}' target='_blank'>{ms('near_me')} Directions</a></div>",
             unsafe_allow_html=True)
     with st.expander("View on map", icon=":material/map:"):
-        pts = [{"lat": c["lat"], "lon": c["lon"], "color": "#dc2626", "size": 300} for c in clinics[:n]]
+        pts = [{"lat": c["lat"], "lon": c["lon"], "color": "#0ea258", "size": 300} for c in clinics[:n]]
         pts.append({"lat": u_lat, "lon": u_lon, "color": "#2563eb", "size": 350})
         st.map(pd.DataFrame(pts), latitude="lat", longitude="lon", color="color", size="size")
-        st.caption("Blue: your location · Red: clinics")
+        st.caption("Blue: you · Green: clinics")
+
+
+def status_banner(r):
+    c, bg, bd, icon_, title, sub = LEVEL[r["level"]]
+    subject = esc(r["pet_name"]) + " · " + esc(r["species"].title()) if r.get("pet_name") else esc(r["species"].title())
+    st.markdown(f"<div class='status' style='--c:{c};--bg:{bg};--bd:{bd}'><div class='ic'>{ms(icon_)}</div>"
+                f"<div><div class='who'>{subject}</div><div class='t'>{title}</div><div class='s'>{sub}</div></div></div>",
+                unsafe_allow_html=True)
+
+
+def stats(r):
+    pri = r["vet_priority"] or r["draft_priority"]
+    pc, pbg = PRI.get(pri, PRI["Unknown"])
+    p = r["p_dangerous"]
+    if p is not None:
+        rc = "#dc2626" if p >= 0.7 else ("#d9480f" if p >= B.RISK_CUTOFF else GREEN)
+        risk = (f"<div class='v'>{p:.0%}</div><div class='bar'><i style='--c:{rc};width:{p * 100:.0f}%'></i></div>"
+                f"<div class='x'>Random Forest estimate</div>")
+    elif r["urgent_reasons"]:
+        risk = "<div class='v' style='font-size:1.15rem'>Safety rule</div><div class='x'>Danger sign found — rule decides, no model score needed</div>"
+    else:
+        risk = "<div class='v' style='font-size:1.15rem'>Not scored</div><div class='x'>No recognised signs — add more details</div>"
+    sign_txt = ", ".join(r["symptoms"][:3]) + ("…" if len(r["symptoms"]) > 3 else "") if r["symptoms"] else "none recognised yet"
+    st.markdown(
+        f"<div class='stats'><div class='stat'><div class='l'>{ms('flag')} Priority</div><div class='v'>"
+        f"<span class='pill' style='--c:{pc};--bg:{pbg}'>{pri}</span></div><div class='x'>Provisional — a vet confirms</div></div>"
+        f"<div class='stat'><div class='l'>{ms('monitor_heart')} Risk score</div>{risk}</div>"
+        f"<div class='stat'><div class='l'>{ms('checklist')} Signs recognised</div><div class='v'>{len(r['symptoms'])}</div>"
+        f"<div class='x'>{esc(sign_txt)}</div></div></div>", unsafe_allow_html=True)
 
 
 def ambulance_card(r):
     d = r.get("dispatch")
-    with st.container(border=True):
+    with card(f"amb_{r['case_id']}"):
         if not d:
             c1, c2 = st.columns([3, 2], vertical_alignment="center")
-            c1.markdown("**Need transport?**  \n<span class='muted'>Request the nearest veterinary ambulance.</span>", unsafe_allow_html=True)
+            c1.markdown(f"<div class='h'>{ms('ambulance')} Need transport?</div><div class='muted'>Request the nearest veterinary ambulance.</div>",
+                        unsafe_allow_html=True)
             with c2:
-                if st.button("Call ambulance", icon=":material/ambulance:", width="stretch", key=f"amb_{r['case_id']}"):
+                if st.button("Call ambulance", icon=":material/ambulance:", width="stretch", key=f"amb_{r['case_id']}", type="primary"):
                     B.request_ambulance(r["case_id"]); st.rerun()
         else:
-            st.markdown(f":material/ambulance: **Ambulance {d['status'].lower()}** <span class='muted'>· unit {d['unit_id']}</span>",
-                        unsafe_allow_html=True)
+            st.markdown(f"<div class='h'>{ms('ambulance')} Ambulance {d['status'].lower()}</div>"
+                        f"<div class='muted'>Unit {d['unit_id']} · from {esc(d['base'])}</div>", unsafe_allow_html=True)
             st.progress(d["progress"], text=f"ETA {d['eta_min']} min · {d['remaining_km']} km away")
-        st.caption("Prototype: ambulance dispatch is simulated. In a real emergency, also phone the clinic.")
+        st.caption("Prototype: dispatch is simulated. In a real emergency, also phone the clinic.")
 
 
 def feedback_card(r):
     cid = r["case_id"]
-    with st.container(border=True):
+    with card(f"fb_{cid}"):
         if cid in ss.fb_done:
-            st.markdown(":material/favorite: **Thank you.** Your feedback helps us improve VetCare.")
+            st.markdown(f"<div class='h'>{ms('favorite')} Thank you!</div><div class='muted'>Your feedback helps us improve VetCare.</div>",
+                        unsafe_allow_html=True)
             return
         c1, c2 = st.columns([3, 1], vertical_alignment="center")
-        c1.markdown("**Was this result helpful?**")
+        c1.markdown("<div class='h'>Was this result helpful?</div><div class='muted'>Your answer helps improve VetCare.</div>",
+                    unsafe_allow_html=True)
         with c2:
             helpful = st.feedback("thumbs", key=f"fb_h_{cid}")
         with st.expander("Tell us more (optional)"):
             st.markdown("<span class='muted'>How easy was VetCare to use?</span>", unsafe_allow_html=True)
             stars = st.feedback("stars", key=f"fb_s_{cid}")
             comment = st.text_area("What could we improve?", key=f"fb_c_{cid}", height=80)
-        if st.button("Send feedback", key=f"fb_b_{cid}", type="secondary"):
+        if st.button("Send feedback", key=f"fb_b_{cid}", icon=":material/send:"):
             if helpful is None and stars is None and not comment.strip():
                 st.warning("Choose a thumb or a star rating, or write a comment first.")
                 return
@@ -195,38 +298,23 @@ def feedback_card(r):
             ss.fb_done.add(cid); st.rerun()
 
 
-def status_banner(r):
-    c, bg, bd, icon_, title, sub = LEVEL[r["level"]]
-    subject = esc(r.get("pet_name") or r["species"].title())
-    st.markdown(f"<div class='status' style='--c:{c};--bg:{bg};--bd:{bd}'><div class='ic'>{ms(icon_)}</div>"
-                f"<div><div class='who'>{subject} · {esc(r['species'])}</div><div class='t'>{title}</div>"
-                f"<div class='s'>{sub}</div></div></div>", unsafe_allow_html=True)
-
-
 def result_view(r):
     status_banner(r)
-    pri = r["vet_priority"] or r["draft_priority"]
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Priority", pri, border=True)
-    m2.metric("Model risk", "—" if r["p_dangerous"] is None else f"{r['p_dangerous']:.0%}", border=True)
-    m3.metric("Signs recognised", len(r["symptoms"]), border=True)
-
-    clean = lambda x: x.split(": ", 1)[-1].strip("'").replace("[", "(").replace("]", ")")
-    badges = [f":red-badge[:material/warning: {clean(x)}]" for x in r["urgent_reasons"]]
-    badges += [f":blue-badge[{x}]" for x in r.get("model_drivers", []) if x not in str(r["urgent_reasons"])]
-    if badges:
-        st.markdown("<div class='label'>Why this result</div>", unsafe_allow_html=True)
-        st.markdown(" ".join(badges))
-
-    st.markdown("<div class='label'>Recommended action</div>", unsafe_allow_html=True)
+    stats(r)
+    clean = lambda x: x.split(": ", 1)[-1].strip("'")
+    chips = "".join(f"<span class='r'>{ms('warning')} {esc(clean(x))}</span>" for x in r["urgent_reasons"])
+    chips += "".join(f"<span class='g'>{esc(x)}</span>" for x in r.get("model_drivers", []) if x not in str(r["urgent_reasons"]))
+    if chips:
+        st.markdown(f"<div class='h' style='margin:.4rem 0 .3rem'>Why this result</div><div class='why'>{chips}</div>", unsafe_allow_html=True)
     g = r["guidance"]
     head, body = (g["topic"], g["text"]) if g else ("Speak to a veterinarian", "Please contact a veterinarian for advice.")
-    st.markdown(f"<div class='advice'><div class='h'>{ms('medical_services')} {esc(head)}</div><div class='b'>{esc(body)}</div></div>",
+    st.markdown(f"<div class='h' style='margin:1rem 0 .4rem'>What to do now</div><div class='advice'><div class='tile'>{ms('medical_services')}</div>"
+                f"<div><div class='h'>{esc(head)}</div><div style='color:#334155;margin-top:.2rem'>{esc(body)}</div></div></div>",
                 unsafe_allow_html=True)
     if r["level"] == "EMERGENCY":
         st.space("small"); ambulance_card(r)
     if r["clinics"]:
-        st.markdown("<div class='label'>Nearest suitable clinics</div>", unsafe_allow_html=True)
+        st.markdown("<div class='h' style='margin:1rem 0 0'>Nearest suitable clinics</div>", unsafe_allow_html=True)
         clinic_rows(r["clinics"], r["lat"], r["lon"])
     st.space("small")
     feedback_card(r)
@@ -235,8 +323,8 @@ def result_view(r):
               on_click=lambda: ss.update(editing=ss.case, case=None))
     c2.button("Start a new check", icon=":material/add:", key="new", width="stretch",
               on_click=lambda: ss.update(case=None, editing=None))
-    st.markdown(f"<div class='foot'>Case {r['case_id']} · A veterinarian will review this result. "
-                "VetCare supports, and never replaces, professional care.</div>", unsafe_allow_html=True)
+    st.markdown(f"<p class='muted' style='text-align:center;margin-top:1rem'>Case {r['case_id']} · a veterinarian will review this result</p>",
+                unsafe_allow_html=True)
 
 
 def pet_status(p):
@@ -245,6 +333,11 @@ def pet_status(p):
         return "<span class='dot' style='background:#cbd5e1'></span>No checks yet"
     c = LEVEL[last[0]["level"]][0]
     return f"<span class='dot' style='background:{c}'></span>{LEVEL[last[0]['level']][4]} · {last[0]['time'][5:16].replace('T', ' ')}"
+
+
+def pet_row(p, size_text=""):
+    return (f"<div class='pet'><div class='pa'>{ms('pets')}</div><div><div class='h'>{esc(p['name'])}</div>"
+            f"<div class='muted'>{size_text or pet_status(p)}</div></div></div>")
 
 
 @st.dialog("Add a pet", icon=":material/pets:")
@@ -268,44 +361,61 @@ def add_pet_dialog():
 
 # ------------------------------------------------------------------ pages
 if page == "home":
-    with st.container(border=True):
-        st.markdown("<div class='ph'><h2>Is your animal unwell?</h2><p>Answer three quick questions and get clear guidance, "
-                    "the nearest suitable clinic and, if needed, an ambulance.</p></div>", unsafe_allow_html=True)
-        st.button("Start a check", icon=":material/monitor_heart:", on_click=go, args=("report",), type="primary",
-                  width="stretch", key="home_check")
-    st.space("small")
-    a, b, c = st.columns(3)
-    for col, (icon_, title, text, target) in zip((a, b, c), [
-            ("local_hospital", "Find a clinic", "Open clinics near you", "clinics"),
-            ("pets", "My pets", "Save pets for faster checks", "pets"),
-            ("stethoscope", "Clinician", "Review and confirm cases", "vet")]):
-        with col.container(border=True):
-            st.markdown(f"<div class='step'>{ms(icon_)} {title}</div><div class='muted'>{text}</div>", unsafe_allow_html=True)
-            st.button("Open", key=f"tile_{target}", on_click=go, args=(target,), type="tertiary", icon=":material/arrow_forward:")
+    st.markdown(f"<div class='hero'>{HERO_ART}<div class='k'>VetCare Emergency Assistant</div>"
+                "<h1>Fast, Caring Guidance When Your Pet Needs It Most</h1>"
+                "<p>Answer three quick questions. We check for danger signs, tell you what to do now, and find the nearest suitable clinic.</p></div>",
+                unsafe_allow_html=True)
+    c1, c2, _ = st.columns([1.3, 1, 1.2])
+    c1.button("Start an emergency check", icon=":material/monitor_heart:", on_click=go, args=("report",), type="primary",
+              width="stretch", key="home_check")
+    c2.button("Find a clinic", icon=":material/local_hospital:", on_click=go, args=("clinics",), width="stretch", key="home_clin")
+
     if profile and profile["pets"]:
-        st.markdown("<div class='label'>Your pets</div>", unsafe_allow_html=True)
-        cols = st.columns(2)
+        section("Your family", "Your pets")
+        cols = st.columns(min(3, len(profile["pets"])))
         for i, p in enumerate(profile["pets"].values()):
-            with cols[i % 2].container(border=True):
-                st.markdown(f"<div class='pet'>{avatar(p['name'], 40)}<div><div class='n'>{esc(p['name'])}</div>"
-                            f"<div class='k'>{pet_status(p)}</div></div></div>", unsafe_allow_html=True)
+            with cols[i % len(cols)]:
+                with card(f"hp_{p['pet_id']}"):
+                    st.markdown(pet_row(p), unsafe_allow_html=True)
     if ss.case in B.CASES:
-        st.markdown("<div class='label'>Latest check</div>", unsafe_allow_html=True)
+        section("Latest check", "Your most recent result")
         status_banner(B.CASES[ss.case])
         st.button("View full result", key="home_open", on_click=go, args=("report",), type="tertiary", icon=":material/arrow_forward:")
-    st.markdown("<div class='foot'>Research prototype · decision support only · a veterinarian makes the final decision</div>",
-                unsafe_allow_html=True)
+
+    st.markdown(ecg_strip(), unsafe_allow_html=True)
+    section("Our services", "Everything you need when every minute counts")
+    tiles = [("monitor_heart", "Quick triage", "Safety rules check danger signs first, then a risk model.", "report"),
+             ("local_hospital", "Nearest clinics", "Clinics that treat your animal, sorted by distance.", "clinics"),
+             ("pets", "Pet profiles", "Save your pets once for faster checks.", "pets"),
+             ("stethoscope", "Vet review", "Every case is reviewed by a veterinarian.", "vet")]
+    for row in (tiles[:2], tiles[2:]):
+        cols = st.columns(2)
+        for col, (ic, t, d, target) in zip(cols, row):
+            with col:
+                with card(f"svc_{target}"):
+                    st.markdown(f"<div class='tile'>{ms(ic)}</div><div class='h'>{t}</div><div class='muted'>{d}</div>",
+                                unsafe_allow_html=True)
+                    st.button("Open", key=f"svc_b_{target}", on_click=go, args=(target,), type="tertiary", icon=":material/arrow_forward:")
+
+    section("Why VetCare", "Care you can trust, guidance you can act on")
+    cols = st.columns(3)
+    for col, (ic, t, d) in zip(cols, [("verified_user", "Safety first", "Danger signs always trigger an emergency, never a model guess."),
+                                      ("groups", "Vet in the loop", "A veterinarian confirms every priority."),
+                                      ("lock", "Private by design", "No contact details are stored in case records.")]):
+        with col:
+            with card(f"why_{ic}"):
+                st.markdown(f"<div class='tile'>{ms(ic)}</div><div class='h'>{t}</div><div class='muted'>{d}</div>", unsafe_allow_html=True)
+    footer()
 
 elif page == "report":
     if ss.case in B.CASES:
-        page_header("Assessment result")
+        section("Assessment", "Your result")
         result_view(B.CASES[ss.case])
     else:
         editing = ss.editing
-        page_header("New check" if not editing else "Update check",
-                    "Three quick steps. Choose what fits best — you can add details at the end.")
+        section("Emergency check", "Tell us what is happening" if not editing else "Add more details")
         pets = list(profile["pets"].values()) if profile else []
-        with st.container(border=True):
+        with card("s1"):
             step(1, "Which animal?")
             opts = [f":material/pets: {p['name']}" for p in pets] + [":material/add: Another animal"]
             choice = st.pills("Animal", opts, default=opts[0], key="pet_pick", label_visibility="collapsed") or opts[0]
@@ -319,16 +429,16 @@ elif page == "report":
                 species, age = pet["species"], pet["age"]
                 st.markdown(f"<span class='muted'>{esc(pet['species'].title())} · {esc(pet['age'])}"
                             + (f" · {esc(pet['notes'])}" if pet["notes"] else "") + "</span>", unsafe_allow_html=True)
-        with st.container(border=True):
-            step(2, "What is happening?")
+        with card("s2"):
+            step(2, "What is happening?", "Choose the closest match")
             sit = st.pills("Situation", list(SITUATIONS), default=":material/help: Not sure", key="sit",
                            label_visibility="collapsed") or ":material/help: Not sure"
             text = st.text_area("Describe it in your own words", placeholder="Optional — e.g. he is throwing up and will not eat", height=90)
             with st.expander("Temperature and other signs (optional)"):
                 temp = st.number_input("Temperature °F (0 = unknown)", 0.0, 115.0, 0.0, step=0.1)
                 picked = st.multiselect("Other signs you noticed", sorted(B.keep))
-        with st.container(border=True):
-            step(3, "Where are you?")
+        with card("s3"):
+            step(3, "Where are you?", "Used only to find the nearest clinic")
             area, lat, lon = location_picker("report")
         if st.button("Check now", icon=":material/search:", type="primary", width="stretch", key="check"):
             try:
@@ -342,8 +452,10 @@ elif page == "report":
 
 elif page == "pets":
     if not profile:
-        page_header("My pets", "Create a profile to save your pets and check them faster.")
-        with st.container(border=True):
+        section("My pets", "Create your profile")
+        with card("np"):
+            st.markdown("<div class='muted' style='margin-bottom:.4rem'>Save your pets once and check them faster next time.</div>",
+                        unsafe_allow_html=True)
             with st.form("new_profile", border=False):
                 name = st.text_input("Your name")
                 phone = st.text_input("Phone", placeholder="Optional — so a clinic can call you back")
@@ -359,39 +471,41 @@ elif page == "pets":
                 if B.get_profile(code): ss.owner = code.strip().upper(); st.rerun()
                 else: st.error("Code not found.")
     else:
-        c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
-        with c1:
-            page_header("My pets", f"Profile code <b>{profile['code']}</b> — use it to load your pets on another visit.")
+        section("My pets", f"{esc(profile['owner_name'])}'s pets")
+        c1, c2 = st.columns([3, 1], vertical_alignment="center")
+        c1.markdown(f"<span class='muted'>Profile code <b>{profile['code']}</b> — use it to load your pets on another visit.</span>",
+                    unsafe_allow_html=True)
         if c2.button("Add pet", icon=":material/add:", type="primary", width="stretch", key="add_pet_btn"):
             add_pet_dialog()
         if not profile["pets"]:
-            with st.container(border=True):
-                st.markdown(f"<div style='text-align:center;padding:1rem'>{ms('pets')}<div class='n' style='font-weight:600;margin-top:.4rem'>"
-                            "No pets yet</div><div class='muted'>Add your first pet to speed up future checks.</div></div>",
+            with card("empty"):
+                st.markdown(f"<div style='text-align:center;padding:1rem'><div class='tile' style='margin:0 auto .6rem'>{ms('pets')}</div>"
+                            "<div class='h'>No pets yet</div><div class='muted'>Add your first pet to speed up future checks.</div></div>",
                             unsafe_allow_html=True)
         cols = st.columns(2)
         for i, p in enumerate(list(profile["pets"].values())):
-            with cols[i % 2].container(border=True):
-                facts = " · ".join(x for x in [p["species"].title(), p["breed"], p["sex"], p["age"],
-                                               f"{p['weight_kg']:g} kg" if p["weight_kg"] else ""] if x)
-                st.markdown(f"<div class='pet'>{avatar(p['name'], 44)}<div><div class='n'>{esc(p['name'])}</div>"
-                            f"<div class='k'>{esc(facts)}</div></div></div>", unsafe_allow_html=True)
-                if p["notes"]:
-                    st.markdown(f"<div class='muted' style='margin-top:.4rem'>{ms('description')} {esc(p['notes'])}</div>",
-                                unsafe_allow_html=True)
-                st.markdown(f"<div class='muted' style='margin-top:.4rem'>{pet_status(p)}</div>", unsafe_allow_html=True)
-                st.button("Remove", key=f"rm_{p['pet_id']}", type="tertiary", icon=":material/delete:",
-                          on_click=B.remove_pet, args=(ss.owner, p["pet_id"]))
+            with cols[i % 2]:
+                with card(f"pet_{p['pet_id']}"):
+                    facts = " · ".join(x for x in [p["species"].title(), p["breed"], p["sex"], p["age"],
+                                                   f"{p['weight_kg']:g} kg" if p["weight_kg"] else ""] if x)
+                    st.markdown(pet_row(p, esc(facts)), unsafe_allow_html=True)
+                    if p["notes"]:
+                        st.markdown(f"<div class='muted' style='margin-top:.5rem'>{ms('description')} {esc(p['notes'])}</div>",
+                                    unsafe_allow_html=True)
+                    st.markdown(f"<div class='muted' style='margin-top:.4rem'>{pet_status(p)}</div>", unsafe_allow_html=True)
+                    st.button("Remove", key=f"rm_{p['pet_id']}", type="tertiary", icon=":material/delete:",
+                              on_click=B.remove_pet, args=(ss.owner, p["pet_id"]))
         with st.expander("Profile settings", icon=":material/settings:"):
             n = st.text_input("Your name", profile["owner_name"], key="edit_name")
             ph = st.text_input("Your phone", profile["phone"], key="edit_phone")
             c1, c2 = st.columns(2)
             if c1.button("Save changes", width="stretch"): B.update_profile(ss.owner, n, ph); st.rerun()
             c2.button("Sign out", width="stretch", icon=":material/logout:", on_click=lambda: ss.update(owner=None, case=None))
+    footer()
 
 elif page == "clinics":
-    page_header("Find a clinic", "Clinics filtered by animal type and sorted by distance.")
-    with st.container(border=True):
+    section("Clinics", "Find a clinic near you")
+    with card("cf"):
         c1, c2 = st.columns([3, 2], vertical_alignment="bottom")
         sp = c1.selectbox("Animal", B.SPECIES, index=B.SPECIES.index("dog"))
         emerg = c2.toggle("Open 24/7 only")
@@ -400,10 +514,12 @@ elif page == "clinics":
     u_lat, u_lon, _ = B.resolve_coordinates(area, lat, lon)
     if rows: clinic_rows(rows, u_lat, u_lon, n=len(rows))
     else: st.info("No suitable clinic found. Please call a veterinarian directly.")
-    st.markdown("<div class='foot'>Demo clinic directory (not verified) · straight-line distances</div>", unsafe_allow_html=True)
+    st.markdown("<p class='muted' style='text-align:center'>Demo clinic directory (not verified) · straight-line distances</p>",
+                unsafe_allow_html=True)
+    footer()
 
 else:
-    page_header("Clinician portal", "Review incoming cases, confirm priority and track feedback.")
+    section("Clinician portal", "Review, confirm and improve")
     cs = list(B.CASES.values()); order = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Unknown": 4}
     a, b, c, d = st.columns(4)
     a.metric("Cases", len(cs), border=True)
@@ -423,12 +539,11 @@ else:
         if not cs: st.info("No cases yet.", icon=":material/inbox:")
         else:
             cid = st.selectbox("Case", list(B.CASES)); c = B.CASES[cid]
-            status_banner(c)
+            status_banner(c); stats(c)
             info = " · ".join(f"{k.replace('_kg', ' (kg)')}: {v}" for k, v in (c.get("pet_info") or {}).items() if v)
             st.markdown(f"**Signs:** {', '.join(c['symptoms']) or 'none recognised'}  \n"
                         + (f"**Rules fired:** {'; '.join(c['urgent_reasons'])}  \n" if c["urgent_reasons"] else "")
-                        + (f"**Pet notes:** {info}  \n" if info else "")
-                        + f"**Draft priority:** :{PRI_COLOR.get(c['draft_priority'], 'gray')}-badge[{c['draft_priority']}]")
+                        + (f"**Pet notes:** {info}" if info else ""))
             st.caption("Suggested questions: " + " · ".join(c["questions"]))
             with st.form(f"review_{cid}", border=True):
                 opts = ["Critical", "High", "Medium", "Low"]
