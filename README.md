@@ -1,5 +1,5 @@
 ---
-title: VetCare Jeddah Emergency & Rescue Assistant
+title: VetCare Emergency & Rescue Assistant
 emoji: 🐾
 colorFrom: blue
 colorTo: green
