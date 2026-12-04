@@ -327,13 +327,16 @@
       "species": "cat",
       "input": "had a seizure",
       "temp": null,
-      "symptoms": [],
+      "symptoms": [
+        "seizures"
+      ],
       "level": "EMERGENCY",
-      "rules": 1,
+      "rules": 2,
       "reasons": [
+        "urgent sign: seizures",
         "urgent wording in the report: 'seizure'"
       ],
-      "p": null,
+      "p": 0.94,
       "guidance": "Seizures / convulsions",
       "top_clinic": "European Veterinary Clinic"
     },
@@ -396,12 +399,13 @@
       "input": "he is throwing up and will not eat",
       "temp": null,
       "symptoms": [
+        "loss of appetite",
         "vomiting"
       ],
       "level": "EMERGENCY",
       "rules": 0,
       "reasons": [],
-      "p": 0.96,
+      "p": 0.92,
       "guidance": "Vomiting and diarrhea",
       "top_clinic": "European Veterinary Clinic"
     },
