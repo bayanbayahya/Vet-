@@ -417,9 +417,11 @@ elif page == "report":
         pets = list(profile["pets"].values()) if profile else []
         with card("s1"):
             step(1, "Which animal?")
-            opts = [f":material/pets: {p['name']}" for p in pets] + [":material/add: Another animal"]
-            choice = st.pills("Animal", opts, default=opts[0], key="pet_pick", label_visibility="collapsed") or opts[0]
-            pet = pets[opts.index(choice)] if choice in opts[:-1] else None
+            pet = None
+            if pets:
+                opts = [f":material/pets: {p['name']}" for p in pets]
+                choice = st.pills("Animal", opts, default=opts[0], key="pet_pick", label_visibility="collapsed") or opts[0]
+                pet = pets[opts.index(choice)]
             if pet is None:
                 c1, c2 = st.columns([3, 2])
                 species = c1.selectbox("Species", B.SPECIES, index=B.SPECIES.index("dog"))
@@ -584,4 +586,5 @@ else:
             dl = pd.DataFrame(B.AUDIT); st.dataframe(dl, hide_index=True, width="stretch")
             st.download_button("Download audit log (CSV)", dl.to_csv(index=False), "audit_log.csv", "text/csv", icon=":material/download:")
         else: st.info("Nothing yet.", icon=":material/history:")
+
 
