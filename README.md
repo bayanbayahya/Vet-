@@ -10,7 +10,7 @@ pinned: false
 Research prototype - decision support only; a veterinarian makes the final decision.
 
 Data: original Kaggle "Animal Disease" dataset (G. Hephzibah M.), file
-`animal_condtion_classification_dataset.csv`. No synthetic rows are used.
+`animal_condtion_classification_dataset.csv`.
 
 - `app.py` - Streamlit interface: owner & pet profiles, quick check (GPS or district), clear result, simulated ambulance, clinics, feedback, vet area
 - `.streamlit/config.toml` - colour theme
