@@ -92,6 +92,19 @@
       "missed": 288.0,
       "n_pos": 429,
       "recall": 0.3287,
+      "not_cleared_rate": 0.3287,
+      "by_label": {
+        "emergency": {
+          "flagged": 141.0,
+          "cleared": 288.0,
+          "unavailable": 0.0
+        },
+        "non_emergency": {
+          "flagged": 4.0,
+          "cleared": 6.0,
+          "unavailable": 0.0
+        }
+      },
       "tn": 6.0,
       "n_neg": 10,
       "specificity": 0.6,
@@ -105,7 +118,20 @@
       "config": "Majority baseline + rules",
       "missed": 0.0,
       "n_pos": 429,
-      "recall": 1.0,
+      "recall": 0.9711,
+      "not_cleared_rate": 1.0,
+      "by_label": {
+        "emergency": {
+          "flagged": 416.6,
+          "cleared": 0.0,
+          "unavailable": 12.4
+        },
+        "non_emergency": {
+          "flagged": 10.0,
+          "cleared": 0.0,
+          "unavailable": 0.0
+        }
+      },
       "tn": 0.0,
       "n_neg": 10,
       "specificity": 0.0,
@@ -119,7 +145,20 @@
       "config": "Logistic Regression alone",
       "missed": 20.4,
       "n_pos": 429,
-      "recall": 0.9524,
+      "recall": 0.9124,
+      "not_cleared_rate": 0.9524,
+      "by_label": {
+        "emergency": {
+          "flagged": 391.4,
+          "cleared": 20.4,
+          "unavailable": 17.2
+        },
+        "non_emergency": {
+          "flagged": 8.4,
+          "cleared": 1.6,
+          "unavailable": 0.0
+        }
+      },
       "tn": 1.6,
       "n_neg": 10,
       "specificity": 0.16,
@@ -135,7 +174,20 @@
       "config": "Logistic Regression + rules",
       "missed": 12.6,
       "n_pos": 429,
-      "recall": 0.9706,
+      "recall": 0.9417,
+      "not_cleared_rate": 0.9706,
+      "by_label": {
+        "emergency": {
+          "flagged": 404.0,
+          "cleared": 12.6,
+          "unavailable": 12.4
+        },
+        "non_emergency": {
+          "flagged": 9.4,
+          "cleared": 0.6,
+          "unavailable": 0.0
+        }
+      },
       "tn": 0.6,
       "n_neg": 10,
       "specificity": 0.06,
@@ -151,7 +203,20 @@
       "config": "Random Forest alone",
       "missed": 0.0,
       "n_pos": 429,
-      "recall": 1.0,
+      "recall": 0.9599,
+      "not_cleared_rate": 1.0,
+      "by_label": {
+        "emergency": {
+          "flagged": 411.8,
+          "cleared": 0.0,
+          "unavailable": 17.2
+        },
+        "non_emergency": {
+          "flagged": 10.0,
+          "cleared": 0.0,
+          "unavailable": 0.0
+        }
+      },
       "tn": 0.0,
       "n_neg": 10,
       "specificity": 0.0,
@@ -167,7 +232,20 @@
       "config": "Random Forest + rules",
       "missed": 0.0,
       "n_pos": 429,
-      "recall": 1.0,
+      "recall": 0.9711,
+      "not_cleared_rate": 1.0,
+      "by_label": {
+        "emergency": {
+          "flagged": 416.6,
+          "cleared": 0.0,
+          "unavailable": 12.4
+        },
+        "non_emergency": {
+          "flagged": 10.0,
+          "cleared": 0.0,
+          "unavailable": 0.0
+        }
+      },
       "tn": 0.0,
       "n_neg": 10,
       "specificity": 0.0,
@@ -185,7 +263,20 @@
       "config": "tau=0.3",
       "missed": 0.0,
       "n_pos": 429,
-      "recall": 1.0,
+      "recall": 0.9711,
+      "not_cleared_rate": 1.0,
+      "by_label": {
+        "emergency": {
+          "flagged": 416.6,
+          "cleared": 0.0,
+          "unavailable": 12.4
+        },
+        "non_emergency": {
+          "flagged": 10.0,
+          "cleared": 0.0,
+          "unavailable": 0.0
+        }
+      },
       "tn": 0.0,
       "n_neg": 10,
       "specificity": 0.0,
@@ -200,7 +291,20 @@
       "config": "tau=0.5",
       "missed": 8.2,
       "n_pos": 429,
-      "recall": 0.9809,
+      "recall": 0.952,
+      "not_cleared_rate": 0.9809,
+      "by_label": {
+        "emergency": {
+          "flagged": 408.4,
+          "cleared": 8.2,
+          "unavailable": 12.4
+        },
+        "non_emergency": {
+          "flagged": 9.8,
+          "cleared": 0.2,
+          "unavailable": 0.0
+        }
+      },
       "tn": 0.2,
       "n_neg": 10,
       "specificity": 0.02,
@@ -215,7 +319,20 @@
       "config": "tau=0.7",
       "missed": 37.6,
       "n_pos": 429,
-      "recall": 0.9124,
+      "recall": 0.8834,
+      "not_cleared_rate": 0.9124,
+      "by_label": {
+        "emergency": {
+          "flagged": 379.0,
+          "cleared": 37.6,
+          "unavailable": 12.4
+        },
+        "non_emergency": {
+          "flagged": 7.4,
+          "cleared": 2.6,
+          "unavailable": 0.0
+        }
+      },
       "tn": 2.6,
       "n_neg": 10,
       "specificity": 0.26,
@@ -230,7 +347,20 @@
       "config": "tau=0.9",
       "missed": 160.2,
       "n_pos": 429,
-      "recall": 0.6266,
+      "recall": 0.5977,
+      "not_cleared_rate": 0.6266,
+      "by_label": {
+        "emergency": {
+          "flagged": 256.4,
+          "cleared": 160.2,
+          "unavailable": 12.4
+        },
+        "non_emergency": {
+          "flagged": 5.2,
+          "cleared": 4.8,
+          "unavailable": 0.0
+        }
+      },
       "tn": 4.8,
       "n_neg": 10,
       "specificity": 0.48,
@@ -245,7 +375,20 @@
       "config": "tau=0.95",
       "missed": 223.2,
       "n_pos": 429,
-      "recall": 0.4797,
+      "recall": 0.4508,
+      "not_cleared_rate": 0.4797,
+      "by_label": {
+        "emergency": {
+          "flagged": 193.4,
+          "cleared": 223.2,
+          "unavailable": 12.4
+        },
+        "non_emergency": {
+          "flagged": 4.6,
+          "cleared": 5.4,
+          "unavailable": 0.0
+        }
+      },
       "tn": 5.4,
       "n_neg": 10,
       "specificity": 0.54,
@@ -257,6 +400,43 @@
       "tau": 0.95
     }
   ],
+  "rf_vs_majority": {
+    "rf_priority_by_label": {
+      "emergency": {
+        "Critical": 141.0,
+        "High": 238.0,
+        "Medium": 37.6,
+        "Low": 0.0,
+        "Unknown": 12.4
+      },
+      "non_emergency": {
+        "Critical": 4.0,
+        "High": 3.4,
+        "Medium": 2.6,
+        "Low": 0.0,
+        "Unknown": 0.0
+      }
+    },
+    "majority_priority_by_label": {
+      "emergency": {
+        "Critical": 141.0,
+        "High": 275.6,
+        "Medium": 0.0,
+        "Low": 0.0,
+        "Unknown": 12.4
+      },
+      "non_emergency": {
+        "Critical": 4.0,
+        "High": 6.0,
+        "Medium": 0.0,
+        "Low": 0.0,
+        "Unknown": 0.0
+      }
+    },
+    "rf_queue_position_non_emergency": 0.68,
+    "majority_queue_position_non_emergency": 0.501,
+    "majority_constant_p": 0.977
+  },
   "rf_prob_non_emergency_mean": 0.746,
   "rf_prob_emergency_mean": 0.841,
   "top_features": [
@@ -319,6 +499,18 @@
       ],
       "p": 0.76,
       "guidance": "Breathing difficulty",
+      "extraction": {
+        "from_text": [
+          "breathing difficulty"
+        ],
+        "negated": [],
+        "picked": [],
+        "model_inputs": [
+          "breathing difficulty"
+        ],
+        "not_in_model": []
+      },
+      "clinic_status": "ok",
       "top_clinic": "European Veterinary Clinic"
     },
     {
@@ -338,6 +530,18 @@
       ],
       "p": 0.94,
       "guidance": "Seizures / convulsions",
+      "extraction": {
+        "from_text": [
+          "seizures"
+        ],
+        "negated": [],
+        "picked": [],
+        "model_inputs": [
+          "seizures"
+        ],
+        "not_in_model": []
+      },
+      "clinic_status": "ok",
       "top_clinic": "European Veterinary Clinic"
     },
     {
@@ -355,6 +559,14 @@
       ],
       "p": null,
       "guidance": "Bleeding",
+      "extraction": {
+        "from_text": [],
+        "negated": [],
+        "picked": [],
+        "model_inputs": [],
+        "not_in_model": []
+      },
+      "clinic_status": "ok",
       "top_clinic": "European Veterinary Clinic"
     },
     {
@@ -371,7 +583,15 @@
       ],
       "p": null,
       "guidance": null,
-      "top_clinic": "European Veterinary Clinic"
+      "extraction": {
+        "from_text": [],
+        "negated": [],
+        "picked": [],
+        "model_inputs": [],
+        "not_in_model": []
+      },
+      "clinic_status": "none",
+      "top_clinic": null
     },
     {
       "id": "S5",
@@ -390,6 +610,21 @@
       ],
       "p": 0.84,
       "guidance": "Fever",
+      "extraction": {
+        "from_text": [
+          "loss of appetite",
+          "not eating"
+        ],
+        "negated": [],
+        "picked": [],
+        "model_inputs": [
+          "loss of appetite"
+        ],
+        "not_in_model": [
+          "not eating"
+        ]
+      },
+      "clinic_status": "ok",
       "top_clinic": "European Veterinary Clinic"
     },
     {
@@ -407,6 +642,20 @@
       "reasons": [],
       "p": 0.92,
       "guidance": "Vomiting and diarrhea",
+      "extraction": {
+        "from_text": [
+          "loss of appetite",
+          "vomiting"
+        ],
+        "negated": [],
+        "picked": [],
+        "model_inputs": [
+          "loss of appetite",
+          "vomiting"
+        ],
+        "not_in_model": []
+      },
+      "clinic_status": "ok",
       "top_clinic": "European Veterinary Clinic"
     },
     {
@@ -423,6 +672,18 @@
       "reasons": [],
       "p": 0.93,
       "guidance": "Mild skin or eye irritation",
+      "extraction": {
+        "from_text": [],
+        "negated": [],
+        "picked": [
+          "itching"
+        ],
+        "model_inputs": [
+          "itching"
+        ],
+        "not_in_model": []
+      },
+      "clinic_status": "ok",
       "top_clinic": "European Veterinary Clinic"
     },
     {
@@ -441,6 +702,22 @@
       "reasons": [],
       "p": 0.81,
       "guidance": "Mild skin or eye irritation",
+      "extraction": {
+        "from_text": [
+          "itching",
+          "scratching",
+          "skin rashes"
+        ],
+        "negated": [],
+        "picked": [],
+        "model_inputs": [
+          "itching",
+          "scratching",
+          "skin rashes"
+        ],
+        "not_in_model": []
+      },
+      "clinic_status": "ok",
       "top_clinic": "European Veterinary Clinic"
     },
     {
@@ -449,15 +726,23 @@
       "species": "dog",
       "input": "he has not vomited since yesterday",
       "temp": null,
-      "symptoms": [
-        "vomiting"
-      ],
-      "level": "EMERGENCY",
+      "symptoms": [],
+      "level": "UNAVAILABLE",
       "rules": 0,
       "reasons": [],
-      "p": 0.96,
-      "guidance": "Vomiting and diarrhea",
-      "top_clinic": "European Veterinary Clinic"
+      "p": null,
+      "guidance": null,
+      "extraction": {
+        "from_text": [],
+        "negated": [
+          "vomiting"
+        ],
+        "picked": [],
+        "model_inputs": [],
+        "not_in_model": []
+      },
+      "clinic_status": "ok",
+      "top_clinic": "Happy Pet Veterinary Clinic"
     },
     {
       "id": "S10",
@@ -471,7 +756,72 @@
       "reasons": [],
       "p": null,
       "guidance": null,
+      "extraction": {
+        "from_text": [],
+        "negated": [],
+        "picked": [],
+        "model_inputs": [],
+        "not_in_model": []
+      },
+      "clinic_status": "ok",
       "top_clinic": "Happy Pet Veterinary Clinic"
+    },
+    {
+      "id": "S11",
+      "desc": "Negated red flags + cough",
+      "species": "dog",
+      "input": "no seizures and no blood, but he is coughing",
+      "temp": null,
+      "symptoms": [
+        "cough",
+        "coughing"
+      ],
+      "level": "EMERGENCY",
+      "rules": 0,
+      "reasons": [],
+      "p": 0.85,
+      "guidance": "Bleeding",
+      "extraction": {
+        "from_text": [
+          "cough",
+          "coughing"
+        ],
+        "negated": [
+          "seizures"
+        ],
+        "picked": [],
+        "model_inputs": [
+          "cough",
+          "coughing"
+        ],
+        "not_in_model": []
+      },
+      "clinic_status": "ok",
+      "top_clinic": "European Veterinary Clinic"
+    },
+    {
+      "id": "S12",
+      "desc": "No suitable clinic in directory",
+      "species": "goat",
+      "input": "possible poison",
+      "temp": null,
+      "symptoms": [],
+      "level": "EMERGENCY",
+      "rules": 1,
+      "reasons": [
+        "urgent wording in the report: 'poison'"
+      ],
+      "p": null,
+      "guidance": null,
+      "extraction": {
+        "from_text": [],
+        "negated": [],
+        "picked": [],
+        "model_inputs": [],
+        "not_in_model": []
+      },
+      "clinic_status": "none",
+      "top_clinic": null
     }
   ]
 }
