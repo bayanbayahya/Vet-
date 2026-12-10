@@ -18,7 +18,7 @@ warnings.filterwarnings("ignore")
 PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "animal_condtion_classification_dataset.csv")
 RISK_CUTOFF = 0.30
 N_TREES = 300
-VERSION = "prototype-4.0 (original Kaggle data, rules + Random Forest)"
+VERSION = "prototype-4.1 (original Kaggle data, rules + Random Forest, vet-in-the-loop)"
 
 # ---------- 1) Load + clean CSV dataset (No SQL database) ----------
 raw = pd.read_csv(PATH)
@@ -115,7 +115,7 @@ RED_PATTERNS = [
     "dyspnea", "death", "stumbling", "epistaxis", "abortion",
 ]
 URGENT_TEXT = [
-    r"collaps", r"unconscious", r"not breathing", r"(can'?t|cannot|unable to) breathe",
+    r"collaps", r"unconscious", r"not breathing", r"stopped breathing", r"(can'?t|cannot|unable to) breathe",
     r"struggling to breathe", r"gasping", r"(can'?t|cannot|unable to) stand", r"poison",
     r"hit by (a )?car", r"chok(e|ing)", r"\bfits?\b", r"seizure", r"convuls",
     r"won'?t stop bleeding", r"heavy bleeding", r"bleeding a lot", r"trapped", r"stuck",
@@ -130,7 +130,11 @@ def safety_check(species, symptoms, text="", temp=None):
     why = []
     why += [f"urgent sign: {s}" for s in symptoms if any(p in s for p in RED_PATTERNS)]
     t = (text or "").lower().replace("\u2019", "'")
-    why += [f"urgent wording in the report: '{m.group(0)}'" for p in URGENT_TEXT for m in [re.search(p, t)] if m]
+    for p in URGENT_TEXT:
+        for m in re.finditer(p, t):
+            if not is_negated(" " + t, m.start() + 1):
+                why.append(f"urgent wording in the report: '{m.group(0)}'")
+                break
     r = TEMP_RANGE_F.get(species)
     if temp is not None and r:
         if temp >= r[1] + 1.5:
@@ -168,11 +172,36 @@ OWNER_WORDS = {
     "doesn't eat": "loss of appetite", "not drinking": "loss of appetite",
 }
 
+# Negation handling (NegEx-style, deliberately simple): a term is ignored when a negation cue
+# appears among the few words before it, inside the same clause.
+NEG_CUES = r"\b(no|not|never|without|none|hasn'?t|hadn'?t|haven'?t|isn'?t|wasn'?t|didn'?t|doesn'?t|don'?t|stopped)\b"
+CLAUSE_BREAK = r"[.;,!?]|\bbut\b|\bthough\b|\bhowever\b"
+NEG_WINDOW = 4  # words
+
+def is_negated(t, start):
+    """True if a negation cue occurs within NEG_WINDOW words before position `start`, in the same clause."""
+    before = re.split(CLAUSE_BREAK, t[:start])[-1]
+    words = before.split()[-NEG_WINDOW:]
+    return re.search(NEG_CUES, " ".join(words)) is not None
+
+def extract_details(text):
+    """Return what the extractor found in free text: kept terms, negated (ignored) terms and the matched phrases."""
+    t = " " + (text or "").lower().replace("_", " ").replace("\u2019", "'") + " "
+    hits = []
+    for s in ALL:
+        for m in re.finditer(r"(?<![a-z])" + re.escape(s) + r"(?![a-z])", t):
+            hits.append((m.group(0), SYN.get(s, s), is_negated(t, m.start())))
+    for k, v in OWNER_WORDS.items():
+        for m in re.finditer(re.escape(k), t):
+            hits.append((m.group(0), SYN.get(v, v), is_negated(t, m.start())))
+    hits = [h for h in hits if h[1] in ALL]
+    kept = sorted({c for _, c, n in hits if not n})
+    negated = sorted({c for _, c, n in hits if n} - set(kept))
+    phrases = sorted({(p, c, n) for p, c, n in hits})
+    return {"kept": kept, "negated": negated, "phrases": [{"text": p, "term": c, "negated": n} for p, c, n in phrases]}
+
 def extract_symptoms(text):
-    t = " " + (text or "").lower().replace("_", " ") + " "
-    found = {SYN.get(s, s) for s in ALL if re.search(r"(?<![a-z])" + re.escape(s) + r"(?![a-z])", t)}
-    found |= {SYN.get(v, v) for k, v in OWNER_WORDS.items() if k in t}
-    return sorted(s for s in found if s in ALL)
+    return extract_details(text)["kept"]
 
 def follow_up_questions(species, symptoms, text, temp):
     q = []
@@ -313,12 +342,13 @@ def resolve_coordinates(area=None, lat=None, lon=None):
     return (*JEDDAH_DISTRICTS["Al Aziziyah / Central Jeddah"], "Central Jeddah")
 
 def find_clinics(species, area=None, emergency_only=False, lat=None, lon=None):
-    """Filter the static demo directory by species category and 24/7 flag, rank by straight-line distance."""
+    """Filter the static demo directory by species category and 24/7 flag, rank by straight-line distance.
+    Returns only clinics that list the animal's category; may return an empty list (see clinic_lookup)."""
     cat = CATEGORY.get(species, "small")
     u_lat, u_lon, _ = resolve_coordinates(area, lat, lon)
     results = []
     for c in JEDDAH_CLINICS:
-        if cat not in c["caps"] and cat != "large":
+        if cat not in c["caps"]:
             continue
         if emergency_only and not c["emergency_24h"]:
             continue
@@ -332,10 +362,27 @@ def find_clinics(species, area=None, emergency_only=False, lat=None, lon=None):
             "rating": c["rating"], "lat": c["lat"], "lon": c["lon"],
             "maps_url": google_maps_url(c["lat"], c["lon"], u_lat, u_lon),
         })
-    if not results and emergency_only:
-        return find_clinics(species, area=area, emergency_only=False, lat=lat, lon=lon)
     results.sort(key=lambda x: x["distance_km"])
     return results
+
+CATEGORY_NAME = {"small": "small animals", "large": "livestock and horses", "exotic": "birds and exotic animals"}
+
+def clinic_lookup(species, area=None, emergency_only=False, lat=None, lon=None):
+    """Clinic routing with an explicit fallback message.
+    status: 'ok' | 'no_24h' (no 24/7 clinic, regular-hours clinics shown) | 'none' (directory has no suitable clinic)."""
+    cat = CATEGORY.get(species, "small")
+    rows = find_clinics(species, area, emergency_only, lat, lon)
+    if rows:
+        return rows, "ok", ""
+    if emergency_only:
+        rows = find_clinics(species, area, False, lat, lon)
+        if rows:
+            return rows, "no_24h", ("No 24/7 emergency clinic for this animal is listed in our directory. "
+                                    "The clinics below keep regular hours: call before you travel. "
+                                    "If no one answers, contact the nearest emergency veterinarian by phone.")
+    return [], "none", (f"Our clinic directory has no clinic that treats {CATEGORY_NAME[cat]} ({species}). "
+                        "Please call a veterinarian who treats this animal directly"
+                        + (" now, because this case is urgent." if emergency_only else "."))
 
 # ---------- D) In-memory case store and append-only audit log ----------
 AUDIT, CASES = [], {}
@@ -355,7 +402,9 @@ def draft_priority(urgent, risk):
 def assess(species, text, picked, temp, age, area, case_id=None, contact_given=False, lat=None, lon=None, pet=None, owner_code=None):
     """Owner triage. The phone number never reaches this function; only a yes/no flag is recorded."""
     species = FIX.get(norm(species), norm(species))
-    syms = sorted(set(extract_symptoms(text)) | {SYN.get(norm(s), norm(s)) for s in (picked or [])})
+    ext = extract_details(text)
+    picked_terms = sorted({SYN.get(norm(s), norm(s)) for s in (picked or [])})
+    syms = sorted(set(ext["kept"]) | set(picked_terms))
     urgent = safety_check(species, syms, text, temp)
     risk = risk_assessment(syms)
     pri = draft_priority(urgent, risk)
@@ -388,10 +437,23 @@ def assess(species, text, picked, temp, age, area, case_id=None, contact_given=F
         system_check=CASES.get(cid, {}).get("system_check"),
     )
     rec["note"] = note
+    # Human in the loop: every case waits for a veterinarian; the deadline depends on the draft priority.
+    # New information from the owner always reopens the case for review, even after a vet closed it.
+    prev = CASES.get(cid, {})
+    rec["previous_review"] = ({"priority": prev["vet_priority"], "by": prev.get("reviewed_by"), "at": prev.get("reviewed_at")}
+                              if prev.get("vet_priority") else prev.get("previous_review"))
+    rec["vet_priority"], rec["system_check"] = None, None
+    rec["review_status"] = "Awaiting vet review"
+    rec["review_due"] = (dt.datetime.now() + dt.timedelta(minutes=REVIEW_SLA_MIN[pri])).isoformat(timespec="seconds")
+    rec["reviewed_by"], rec["reviewed_at"], rec["closed_by_vet"] = None, None, False
     # A temperature-rule hit is passed to retrieval so fever guidance is found even if no fever word was typed.
     temp_terms = ["fever high temperature"] if any(r.startswith("high temperature") for r in urgent) else []
     rec["guidance"] = retrieve_guidance(syms + temp_terms, text)
-    rec["clinics"] = find_clinics(species, area=area, emergency_only=(level == "EMERGENCY"), lat=lat, lon=lon)
+    rec["clinics"], rec["clinic_status"], rec["clinic_note"] = clinic_lookup(
+        species, area=area, emergency_only=(level == "EMERGENCY"), lat=lat, lon=lon)
+    rec["extraction"] = {"from_text": ext["kept"], "negated": ext["negated"], "picked": picked_terms,
+                         "model_inputs": risk["used"],
+                         "not_in_model": [s for s in syms if s not in risk["used"]]}
     rec["questions"] = follow_up_questions(species, syms, text, temp)
     CASES[cid] = rec
     log(cid, "created" if new else "updated", version=ver, level=level, priority=pri, urgent=len(urgent),
@@ -447,19 +509,104 @@ def explain(rec):
         return f"Signs noted: {s}. No urgent warning sign was found and the estimated risk is low ({rec['p_dangerous']:.0%}), but this is a low-confidence result. Watch the animal and see a vet if anything changes."
     return f"Signs noted: {s}. There is not enough recognised information to estimate the risk. Please add details or call a vet."
 
-def vet_review(case_id, priority, notes, vet_name="vet", system_check=None):
-    """system_check: the vet's verdict on the automatic urgency ('Correct', 'Too high', 'Too low')."""
+# ---------- G) Human in the loop: review deadlines, escalation, overrides, labelled data, clinical sign-off ----------
+REVIEW_SLA_MIN = {"Critical": 5, "High": 15, "Medium": 60, "Low": 240, "Unknown": 30}
+ESCALATE = {"Critical", "High"}   # unreviewed past the deadline -> owner is told to go straight to a 24/7 clinic
+VET_PRIORITIES = ["Critical", "High", "Medium", "Low"]
+
+def review_state(rec, now=None):
+    """Where a case stands in the veterinarian loop (computed on every view)."""
+    now = now or dt.datetime.now()
+    if rec.get("vet_priority"):
+        return {"status": rec.get("review_status", "Reviewed"), "reviewed": True, "overdue": False,
+                "minutes_left": None, "escalate": False}
+    due = dt.datetime.fromisoformat(rec["review_due"]) if rec.get("review_due") else now
+    left = (due - now).total_seconds() / 60
+    overdue = left < 0
+    return {"status": "Overdue for vet review" if overdue else "Awaiting vet review", "reviewed": False,
+            "overdue": overdue, "minutes_left": round(left, 1),
+            "escalate": overdue and rec.get("draft_priority") in ESCALATE}
+
+def vet_review(case_id, priority, notes, vet_name="", system_check=None, close_not_urgent=False):
+    """The veterinarian's decision always overrides the system.
+    Rules: the reviewer must be named; overriding the draft priority needs a reason;
+    only a veterinarian can close a case as not urgent, and only with priority Low.
+    system_check: the vet's verdict on the automatic urgency ('Correct', 'Too high', 'Too low')."""
     if case_id not in CASES:
-        return "Unknown case id."
+        return False, "Unknown case id."
+    if not (vet_name or "").strip():
+        return False, "Enter the clinician's name. Every decision must be attributable."
+    if priority not in VET_PRIORITIES:
+        return False, "Choose a priority."
     c = CASES[case_id]
+    override = priority != c["draft_priority"]
+    if override and not (notes or "").strip():
+        return False, f"You changed the priority from {c['draft_priority']} to {priority}. Add a short clinical reason."
+    if close_not_urgent and priority != "Low":
+        return False, "A case can be closed as not urgent only with priority Low."
+    if system_check is None:
+        system_check = "Correct" if not override else ("Too high" if VET_PRIORITIES.index(priority) > VET_PRIORITIES.index(
+            c["draft_priority"] if c["draft_priority"] in VET_PRIORITIES else "Medium") else "Too low")
     c["version"] += 1
-    c["vet_priority"] = priority
-    c["vet_notes"] = notes
-    c["system_check"] = system_check
-    log(case_id, "vet_review", version=c["version"], priority=priority, by=vet_name, system_check=system_check)
-    if system_check:
-        add_feedback(case_id, "vet", system_check=system_check, comment=notes)
-    return f"Saved. Case {case_id} is now version {c['version']}."
+    c.update(vet_priority=priority, vet_notes=notes, system_check=system_check, reviewed_by=vet_name.strip(),
+             reviewed_at=dt.datetime.now().isoformat(timespec="seconds"), closed_by_vet=bool(close_not_urgent),
+             review_status="Closed by vet: not urgent" if close_not_urgent else "Reviewed by vet")
+    log(case_id, "vet_review", version=c["version"], priority=priority, draft=c["draft_priority"], override=override,
+        by=vet_name.strip(), system_check=system_check, closed_not_urgent=bool(close_not_urgent))
+    add_feedback(case_id, "vet", system_check=system_check, comment=notes)
+    return True, f"Saved. Case {case_id} is now version {c['version']}" + (" (override recorded)." if override else ".")
+
+def vet_label(priority):
+    """Veterinarian-assigned urgency label used for retraining (replaces the proxy 'Dangerous' label)."""
+    return "non-urgent" if priority == "Low" else "urgent"
+
+def labelled_cases():
+    """Every vet-reviewed case becomes one veterinarian-labelled training example."""
+    rows = []
+    for c in CASES.values():
+        if not c.get("vet_priority"):
+            continue
+        rows.append({"case_id": c["case_id"], "species": c["species"], "symptoms": "; ".join(c["symptoms"]),
+                     "negated": "; ".join((c.get("extraction") or {}).get("negated", [])),
+                     "temp_f": c["temp"], "rules_fired": len(c["urgent_reasons"]),
+                     "ai_level": c["level"], "ai_draft_priority": c["draft_priority"],
+                     "ai_p": None if c["p_dangerous"] is None else round(c["p_dangerous"], 3),
+                     "vet_priority": c["vet_priority"], "vet_label": vet_label(c["vet_priority"]),
+                     "system_check": c.get("system_check"), "reviewed_by": c.get("reviewed_by"),
+                     "reviewed_at": c.get("reviewed_at")})
+    return rows
+
+TARGET_NON_URGENT = 100   # vet-labelled non-urgent cases wanted before a clearance threshold is validated
+
+def hitl_summary():
+    cs = list(CASES.values()); st_ = [review_state(c) for c in cs]
+    lab = labelled_cases()
+    checks = Counter(r["system_check"] for r in lab if r["system_check"])
+    return {"cases": len(cs), "waiting": sum(not s["reviewed"] for s in st_), "overdue": sum(s["overdue"] for s in st_),
+            "escalated": sum(s["escalate"] for s in st_), "labelled": len(lab),
+            "non_urgent": sum(r["vet_label"] == "non-urgent" for r in lab),
+            "overrides": sum(r["system_check"] in ("Too high", "Too low") for r in lab),
+            "agreement": (checks["Correct"] / len(lab)) if lab else None}
+
+# Clinical sign-off: these components must be approved by a veterinary panel before real use.
+GOVERNANCE_ITEMS = {
+    "rules": "Red-flag rules and urgent wording",
+    "temperature": "Species temperature limits",
+    "guidance": "Seven first-aid guidance texts",
+}
+SIGNOFFS = {}
+
+def sign_off(item, vet_name, decision="Approved", comment=""):
+    if item not in GOVERNANCE_ITEMS or not (vet_name or "").strip():
+        return False, "Choose an item and enter the reviewer's name."
+    SIGNOFFS[item] = {"by": vet_name.strip(), "decision": decision, "comment": comment,
+                      "at": dt.datetime.now().isoformat(timespec="seconds"), "version": VERSION}
+    log("GOVERNANCE", "sign_off", item=item, by=vet_name.strip(), decision=decision)
+    _save_store()
+    return True, f"{GOVERNANCE_ITEMS[item]}: {decision.lower()} by {vet_name.strip()}."
+
+def governance_status():
+    return {k: SIGNOFFS.get(k) for k in GOVERNANCE_ITEMS}
 
 def save_audit(path="audit_log.csv"):
     pd.DataFrame(AUDIT).to_csv(path, index=False)
@@ -476,13 +623,14 @@ def _load_store():
         with open(STORE_PATH) as f:
             data = json.load(f)
         PROFILES.update(data.get("profiles", {})); FEEDBACK.extend(data.get("feedback", []))
+        SIGNOFFS.update(data.get("signoffs", {}))
     except (OSError, ValueError):
         pass
 
 def _save_store():
     try:
         with open(STORE_PATH, "w") as f:
-            json.dump({"profiles": PROFILES, "feedback": FEEDBACK}, f, indent=1)
+            json.dump({"profiles": PROFILES, "feedback": FEEDBACK, "signoffs": SIGNOFFS}, f, indent=1)
     except OSError:
         pass   # read-only host: data stays in memory for this run
 
@@ -539,3 +687,4 @@ def feedback_summary():
     return {"owner_n": len(own), "helpful_rate": (sum(helpful) / len(helpful)) if helpful else None,
             "avg_stars": (sum(stars) / len(stars)) if stars else None, "vet_n": len(vet),
             "vet_checks": dict(Counter(f["system_check"] for f in vet))}
+
