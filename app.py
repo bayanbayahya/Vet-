@@ -83,6 +83,10 @@ html, body, .stMarkdown, input, textarea, select, label, p, li {{font-family:'Ma
 .advice{{border-radius:20px;background:{TINT};padding:1rem 1.2rem;display:flex;gap:.9rem;align-items:flex-start}}
 .advice .tile{{background:#fff;margin:0;flex:none}}
 
+/* extraction */
+.exrow{{display:flex;gap:.8rem;align-items:flex-start;margin:.25rem 0}}
+.exl{{flex:none;width:11rem;font-weight:600;color:#334155;font-size:.9rem;padding-top:.25rem}}
+.why .n{{background:#f1f5f9;color:#64748b;text-decoration:line-through;border-radius:999px;padding:.2rem .65rem;font-size:.85rem;display:inline-block;margin:.15rem}}
 /* clinics */
 .clinic{{display:flex;align-items:center;gap:1rem;background:#fff;border:1px solid #edf2ef;border-radius:20px;padding:.9rem 1.1rem;margin:.55rem 0;box-shadow:0 10px 30px -22px rgba(21,78,53,.35)}}
 .clinic .tile{{margin:0;flex:none}}
@@ -298,14 +302,54 @@ def feedback_card(r):
             ss.fb_done.add(cid); st.rerun()
 
 
+def clinic_notice(status, note, urgent):
+    if status == "none":
+        (st.error if urgent else st.warning)(note, icon=":material/call:")
+    elif status == "no_24h":
+        st.warning(note, icon=":material/schedule:")
+
+
+def review_notice(r):
+    """Owner view of the veterinarian loop: who decides, by when, and what to do if no one has reviewed yet."""
+    rs = B.review_state(r)
+    if rs["reviewed"]:
+        txt = f"Reviewed by {esc(r.get('reviewed_by') or 'a veterinarian')} · confirmed priority: **{r['vet_priority']}**"
+        if r.get("closed_by_vet"):
+            st.success(f"{txt}. The veterinarian closed this case as not urgent. Book a routine visit if signs continue or get worse.",
+                       icon=":material/verified_user:")
+        else:
+            st.info(txt + (f"  \nVet note: {r['vet_notes']}" if r.get("vet_notes") else ""), icon=":material/verified_user:")
+    elif rs["escalate"]:
+        st.error("No veterinarian has reviewed this case yet. **Do not wait: go to the nearest 24/7 clinic now** "
+                 "or call one of the clinics below.", icon=":material/emergency:")
+    else:
+        due = max(1, int(round(rs["minutes_left"])))
+        st.info(f"**This is a draft result.** A veterinarian will review it within about {due} min. "
+                "Only a veterinarian can confirm that a case is not urgent.", icon=":material/stethoscope:")
+
+
 def result_view(r):
     status_banner(r)
+    review_notice(r)
     stats(r)
     clean = lambda x: x.split(": ", 1)[-1].strip("'")
     chips = "".join(f"<span class='r'>{ms('warning')} {esc(clean(x))}</span>" for x in r["urgent_reasons"])
     chips += "".join(f"<span class='g'>{esc(x)}</span>" for x in r.get("model_drivers", []) if x not in str(r["urgent_reasons"]))
     if chips:
         st.markdown(f"<div class='h' style='margin:.4rem 0 .3rem'>Why this result</div><div class='why'>{chips}</div>", unsafe_allow_html=True)
+    ex = r.get("extraction")
+    if ex:
+        def pill(x, cls): return f"<span class='{cls}'>{esc(x)}</span>"
+        rows = []
+        rows.append(("Recognised", "".join(pill(x, "g") for x in sorted(set(ex["from_text"]) | set(ex["picked"])))
+                     or "<span class='muted'>No known symptom recognised</span>"))
+        if ex["negated"]:
+            rows.append(("Ignored (negated)", "".join(pill(x, "n") for x in ex["negated"])))
+        rows.append(("Used by the risk model", "".join(pill(x, "g") for x in ex["model_inputs"])
+                     or "<span class='muted'>None, so the model was not used</span>"))
+        body_html = "".join(f"<div class='exrow'><div class='exl'>{a}</div><div class='why'>{b}</div></div>" for a, b in rows)
+        with st.expander("What the system understood", icon=":material/fact_check:", expanded=(r["level"] == "UNAVAILABLE" or bool(ex["negated"]))):
+            st.markdown(body_html, unsafe_allow_html=True)
     g = r["guidance"]
     head, body = (g["topic"], g["text"]) if g else ("Speak to a veterinarian", "Please contact a veterinarian for advice.")
     st.markdown(f"<div class='h' style='margin:1rem 0 .4rem'>What to do now</div><div class='advice'><div class='tile'>{ms('medical_services')}</div>"
@@ -313,8 +357,9 @@ def result_view(r):
                 unsafe_allow_html=True)
     if r["level"] == "EMERGENCY":
         st.space("small"); ambulance_card(r)
+    st.markdown("<div class='h' style='margin:1rem 0 0'>Nearest suitable clinics</div>", unsafe_allow_html=True)
+    clinic_notice(r.get("clinic_status", "ok"), r.get("clinic_note", ""), r["level"] == "EMERGENCY")
     if r["clinics"]:
-        st.markdown("<div class='h' style='margin:1rem 0 0'>Nearest suitable clinics</div>", unsafe_allow_html=True)
         clinic_rows(r["clinics"], r["lat"], r["lon"])
     st.space("small")
     feedback_card(r)
@@ -512,10 +557,10 @@ elif page == "clinics":
         sp = c1.selectbox("Animal", B.SPECIES, index=B.SPECIES.index("dog"))
         emerg = c2.toggle("Open 24/7 only")
         area, lat, lon = location_picker("clinics")
-    rows = B.find_clinics(sp, area, emergency_only=emerg, lat=lat, lon=lon)
+    rows, cstatus, cnote = B.clinic_lookup(sp, area, emergency_only=emerg, lat=lat, lon=lon)
+    clinic_notice(cstatus, cnote, emerg)
     u_lat, u_lon, _ = B.resolve_coordinates(area, lat, lon)
     if rows: clinic_rows(rows, u_lat, u_lon, n=len(rows))
-    else: st.info("No suitable clinic found. Please call a veterinarian directly.")
     st.markdown("<p class='muted' style='text-align:center'>Demo clinic directory (not verified) · straight-line distances</p>",
                 unsafe_allow_html=True)
     footer()
@@ -523,19 +568,32 @@ elif page == "clinics":
 else:
     section("Clinician portal", "Review, confirm and improve")
     cs = list(B.CASES.values()); order = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Unknown": 4}
+    h = B.hitl_summary()
     a, b, c, d = st.columns(4)
-    a.metric("Cases", len(cs), border=True)
-    b.metric("Emergencies", sum(x["level"] == "EMERGENCY" for x in cs), border=True)
-    c.metric("To review", sum(not x["vet_priority"] for x in cs), border=True)
-    d.metric("Ambulances", sum(bool(x.get("dispatch")) for x in cs), border=True)
-    t1, t2, t3, t4, t5 = st.tabs([":material/inbox: Queue", ":material/rate_review: Review", ":material/ambulance: Dispatch",
-                                  ":material/insights: Feedback", ":material/history: Audit log"])
+    a.metric("Waiting for review", h["waiting"], border=True)
+    b.metric("Overdue", h["overdue"], delta=(f"{h['escalated']} escalated to owner" if h["escalated"] else None),
+             delta_color="inverse", border=True)
+    c.metric("Vet-labelled cases", h["labelled"], border=True)
+    d.metric("Agreement with AI", "—" if h["agreement"] is None else f"{h['agreement']:.0%}", border=True)
+    t1, t2, t3, t4, t5, t6, t7 = st.tabs([":material/inbox: Queue", ":material/rate_review: Review", ":material/ambulance: Dispatch",
+                                          ":material/model_training: Training data", ":material/approval: Clinical sign-off",
+                                          ":material/insights: Feedback", ":material/history: Audit log"])
     with t1:
         if cs:
-            df = pd.DataFrame([dict(Case=x["case_id"], Pet=x.get("pet_name") or "—", Animal=x["species"], Result=x["level"].title(),
-                                    Priority=x["vet_priority"] or x["draft_priority"], Status="Reviewed" if x["vet_priority"] else "Waiting",
-                                    Ambulance=(x["dispatch"] or {}).get("status", "—"), Signs=", ".join(x["symptoms"])) for x in cs])
-            st.dataframe(df.sort_values("Priority", key=lambda s: s.map(order)), hide_index=True, width="stretch")
+            def due_txt(x):
+                rs = B.review_state(x)
+                if rs["reviewed"]: return "Done"
+                m = rs["minutes_left"]
+                return f"Overdue {abs(m):.0f} min" if m < 0 else f"{m:.0f} min left"
+            rows = [dict(Case=x["case_id"], Pet=x.get("pet_name") or "—", Animal=x["species"], Result=x["level"].title(),
+                         Priority=x["vet_priority"] or x["draft_priority"], Status=B.review_state(x)["status"], Due=due_txt(x),
+                         _w=0 if not x["vet_priority"] else 1, _o=order.get(x["vet_priority"] or x["draft_priority"], 5),
+                         _m=B.review_state(x)["minutes_left"] if not x["vet_priority"] else 1e9,
+                         Ambulance=(x["dispatch"] or {}).get("status", "—"), Signs=", ".join(x["symptoms"])) for x in cs]
+            df = pd.DataFrame(rows).sort_values(["_w", "_o", "_m"]).drop(columns=["_w", "_o", "_m"])
+            st.caption("Review deadlines: Critical 5 min · High 15 min · Medium 60 min · Low 4 h. "
+                       "Unreviewed Critical or High cases past the deadline tell the owner to go to a 24/7 clinic.")
+            st.dataframe(df, hide_index=True, width="stretch")
         else: st.info("No cases yet.", icon=":material/inbox:")
     with t2:
         if not cs: st.info("No cases yet.", icon=":material/inbox:")
@@ -547,16 +605,30 @@ else:
                         + (f"**Rules fired:** {'; '.join(c['urgent_reasons'])}  \n" if c["urgent_reasons"] else "")
                         + (f"**Pet notes:** {info}" if info else ""))
             st.caption("Suggested questions: " + " · ".join(c["questions"]))
+            if c.get("previous_review"):
+                pr = c["previous_review"]
+                st.warning(f"Reopened: the owner added information after {pr['by']} set priority {pr['priority']}. Please review again.",
+                           icon=":material/update:")
+            st.markdown(f"**AI draft:** {c['level'].title()} · priority {c['draft_priority']}"
+                        + ("" if c["p_dangerous"] is None else f" · risk {c['p_dangerous']:.0%}")
+                        + "  \n:gray[Your decision overrides the AI. Changing the priority needs a short reason.]")
             with st.form(f"review_{cid}", border=True):
-                opts = ["Critical", "High", "Medium", "Low"]
+                opts = B.VET_PRIORITIES
                 c1, c2 = st.columns(2)
                 pri = c1.selectbox("Confirmed priority", opts, index=opts.index(c["vet_priority"] or (c["draft_priority"] if c["draft_priority"] in opts else "Medium")))
-                name = c2.text_input("Clinician name")
+                name = c2.text_input("Clinician name (required)", value=c.get("reviewed_by") or "")
                 check = st.segmented_control("Was the automatic urgency right?", ["Correct", "Too high", "Too low"],
                                              default=c.get("system_check"), width="stretch")
-                notes = st.text_area("Clinical notes", value=c["vet_notes"], height=90)
+                notes = st.text_area("Clinical notes / reason", value=c["vet_notes"], height=90)
+                close = st.checkbox("Close as not urgent (only with priority Low). Only a veterinarian can do this.",
+                                    value=bool(c.get("closed_by_vet")))
                 if st.form_submit_button("Save review", type="primary", width="stretch"):
-                    st.success(B.vet_review(cid, pri, notes, name or "vet", check), icon=":material/check_circle:")
+                    ok, msg = B.vet_review(cid, pri, notes, name, check, close_not_urgent=close)
+                    if ok:
+                        ss["review_msg"] = msg; st.rerun()
+                    st.error(msg, icon=":material/error:")
+            if ss.get("review_msg"):
+                st.success(ss.pop("review_msg"), icon=":material/check_circle:")
     with t3:
         active = [x for x in cs if x.get("dispatch")]
         if not active: st.info("No ambulance requests yet.", icon=":material/ambulance:")
@@ -567,6 +639,38 @@ else:
             new = c1.selectbox("Update status (simulation)", list(B.DISPATCH_STAGES), index=list(B.DISPATCH_STAGES).index(dd["status"]))
             if c2.button("Update", width="stretch"): B.update_dispatch(cid, new); st.rerun()
     with t4:
+        lab = B.labelled_cases()
+        a, b, c = st.columns(3)
+        a.metric("Vet-labelled cases", h["labelled"], border=True)
+        b.metric("Labelled non-urgent", f"{h['non_urgent']} / {B.TARGET_NON_URGENT}", border=True)
+        c.metric("Vet overrides", h["overrides"], border=True)
+        st.progress(min(1.0, h["non_urgent"] / B.TARGET_NON_URGENT),
+                    text=f"Non-urgent cases collected toward the {B.TARGET_NON_URGENT} needed to validate a safe 'not urgent' threshold")
+        st.caption("Every veterinarian review becomes one labelled example. The vet's priority replaces the dataset's proxy "
+                   "'Dangerous' label: Low = non-urgent, all other priorities = urgent.")
+        if lab:
+            ld = pd.DataFrame(lab); st.dataframe(ld, hide_index=True, width="stretch")
+            st.download_button("Download vet-labelled cases (CSV)", ld.to_csv(index=False), "vet_labelled_cases.csv", "text/csv",
+                               icon=":material/download:")
+        else: st.info("No reviewed cases yet. Reviews appear here as training data.", icon=":material/model_training:")
+    with t5:
+        st.caption("Before real use, a veterinary panel must approve these components. Each decision is logged with the system version.")
+        gs = B.governance_status()
+        for k, label in B.GOVERNANCE_ITEMS.items():
+            g = gs[k]
+            with st.container(border=True):
+                c1, c2 = st.columns([3, 2], vertical_alignment="center")
+                c1.markdown(f"**{label}**  \n" + (f":green-badge[{g['decision']}] by {g['by']} · {g['at'][:10]}" if g
+                                                   else ":orange-badge[Not yet approved by a veterinarian]"))
+                with c2.popover("Record decision", width="stretch"):
+                    who = st.text_input("Reviewer name", key=f"so_n_{k}")
+                    dec = st.segmented_control("Decision", ["Approved", "Changes needed"], default="Approved", key=f"so_d_{k}")
+                    com = st.text_area("Comment", key=f"so_c_{k}", height=70)
+                    if st.button("Save", key=f"so_b_{k}", type="primary"):
+                        ok, msg = B.sign_off(k, who, dec or "Approved", com)
+                        (st.success if ok else st.error)(msg)
+                        if ok: st.rerun()
+    with t6:
         s = B.feedback_summary()
         a, b, c = st.columns(3)
         a.metric("Owner responses", s["owner_n"], border=True)
@@ -581,7 +685,7 @@ else:
             st.dataframe(fb, hide_index=True, width="stretch")
             st.download_button("Download feedback (CSV)", fb.to_csv(index=False), "feedback.csv", "text/csv", icon=":material/download:")
         else: st.info("No feedback yet.", icon=":material/insights:")
-    with t5:
+    with t7:
         if B.AUDIT:
             dl = pd.DataFrame(B.AUDIT); st.dataframe(dl, hide_index=True, width="stretch")
             st.download_button("Download audit log (CSV)", dl.to_csv(index=False), "audit_log.csv", "text/csv", icon=":material/download:")
